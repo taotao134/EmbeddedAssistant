@@ -11,11 +11,20 @@ public static partial class ByteText
 
     public static byte[] ParseHex(string text)
     {
-        string normalized = text.Replace("0x", string.Empty, StringComparison.OrdinalIgnoreCase);
-        string compact = NonHexSeparatorRegex().Replace(normalized, string.Empty);
+        // 先剥离合法的 0x / \x 前缀与常规分隔符，保留非分隔类异常字符以便显式报错。
+        string normalized = HexPrefixRegex().Replace(text, string.Empty);
+        string compact = HexSeparatorRegex().Replace(normalized, string.Empty);
         if (compact.Length == 0)
         {
             return [];
+        }
+
+        foreach (char ch in compact)
+        {
+            if (!char.IsAsciiHexDigit(ch))
+            {
+                throw new FormatException("HEX 数据包含非法字符，仅允许 0-9、A-F 及常见分隔符。");
+            }
         }
 
         if ((compact.Length & 1) != 0)
@@ -262,8 +271,11 @@ public static partial class ByteText
         return names;
     }
 
-    [GeneratedRegex(@"[^0-9A-Fa-f]")]
-    private static partial Regex NonHexSeparatorRegex();
+    [GeneratedRegex(@"(?<![0-9A-Fa-f])0[xX](?=[0-9A-Fa-f])|\\[xX](?=[0-9A-Fa-f])")]
+    private static partial Regex HexPrefixRegex();
+
+    [GeneratedRegex(@"[\s,\-:;_]+")]
+    private static partial Regex HexSeparatorRegex();
 
     [GeneratedRegex(@"\$\{([\p{L}\p{Nl}_][\p{L}\p{Nl}\p{M}\p{N}_]*)\}")]
     private static partial Regex VariableRegex();

@@ -58,7 +58,13 @@ public sealed record TerminalRecordItem(
         return Content;
     }
 
-    public bool MatchesSearch(string? query, bool displayHex)
+    public bool MatchesSearch(string? query, bool displayHex) =>
+        MatchesSearch(query, displayHex, caseSensitive: false);
+
+    /// <summary>
+    /// 判断记录是否匹配搜索词，支持指定是否区分大小写。
+    /// </summary>
+    public bool MatchesSearch(string? query, bool displayHex, bool caseSensitive)
     {
         string searchText = query?.Trim() ?? string.Empty;
         if (searchText.Length == 0)
@@ -66,18 +72,25 @@ public sealed record TerminalRecordItem(
             return true;
         }
 
+        StringComparison comparison = caseSensitive
+            ? StringComparison.CurrentCulture
+            : StringComparison.CurrentCultureIgnoreCase;
+        StringComparison ordinalComparison = caseSensitive
+            ? StringComparison.Ordinal
+            : StringComparison.OrdinalIgnoreCase;
+
         if (IsSeparator)
         {
-            return SeparatorGapText.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+            return SeparatorGapText.Contains(searchText, comparison);
         }
 
-        return (char.IsAsciiDigit(searchText[0]) || searchText[0] is ':' or '.' or '-') && (TimeText.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+        return (char.IsAsciiDigit(searchText[0]) || searchText[0] is ':' or '.' or '-') && (TimeText.Contains(searchText, ordinalComparison)
             || Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)
-                .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-            || Size.ToString(CultureInfo.InvariantCulture).Contains(searchText, StringComparison.OrdinalIgnoreCase))
-            || GetDisplayContent(displayHex).Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-            || Endpoint.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-            || GetDirectionSearchText().Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                .Contains(searchText, ordinalComparison)
+            || Size.ToString(CultureInfo.InvariantCulture).Contains(searchText, ordinalComparison))
+            || GetDisplayContent(displayHex).Contains(searchText, comparison)
+            || Endpoint.Contains(searchText, comparison)
+            || GetDirectionSearchText().Contains(searchText, comparison);
     }
 
     private string GetDirectionSearchText() => Direction switch

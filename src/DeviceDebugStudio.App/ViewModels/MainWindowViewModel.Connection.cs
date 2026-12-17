@@ -276,4 +276,16 @@ public partial class MainWindowViewModel
         IsConnected = false;
         StatusText = statusText;
     }
+
+    /// <summary>
+    /// 获取串口当前数据位、校验位、停止位及流控的简写摘要（如 8N1）。
+    /// </summary>
+    public string SerialFrameFormatSummary =>
+        Dialogs.SerialOptionsDialog.FormatFrameSummary(DataBits, SerialParity, SerialStopBits, SerialHandshake);
+
+    /// <summary>
+    /// 获取串口高级参数的中文详细说明。
+    /// </summary>
+    public string SerialFrameFormatToolTip =>
+        $"串口帧格式：数据位 {DataBits}，校验 {SerialParity}，停止位 {SerialStopBits}，流控 {SerialHandshake}（点击修改）";
 }

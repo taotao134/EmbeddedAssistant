@@ -740,6 +740,25 @@ public partial class QuickCommandWindow : FluentWindow
         }
     }
 
+    private void OnCopyResolvedPayloadClick(object sender, RoutedEventArgs e)
+    {
+        string text = _viewModel.SelectedQuickCommand?.ResolvedPayload ?? string.Empty;
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(text);
+            _viewModel.StatusText = "已复制发送预览";
+        }
+        catch (Exception exception)
+        {
+            _viewModel.StatusText = $"复制失败：{exception.Message}";
+        }
+    }
+
     private static ScrollViewer? FindScrollViewer(DependencyObject element)
     {
         for (DependencyObject? current = element; current is not null; current = VisualTreeHelper.GetParent(current))

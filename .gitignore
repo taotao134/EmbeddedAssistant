@@ -8,3 +8,5 @@ TestResults/
 *.suo
 *.db-shm
 *.db-wal
+.playwright-mcp/
+tmp/

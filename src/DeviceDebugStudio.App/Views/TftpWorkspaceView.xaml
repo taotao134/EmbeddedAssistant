@@ -1,0 +1,118 @@
+<UserControl x:Class="DeviceDebugStudio.App.Views.TftpWorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid Margin="4">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="70" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="55" />
+            <ColumnDefinition Width="90" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,3,6,5" VerticalAlignment="Center" Text="服务器" />
+        <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,5" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding TftpClient.Host, UpdateSourceTrigger=PropertyChanged}" ToolTip="TFTP 服务器的 IPv4 地址或主机名" />
+        <TextBlock Grid.Row="0" Grid.Column="2" Margin="0,3,6,5" VerticalAlignment="Center" Text="端口" />
+        <TextBox Grid.Row="0" Grid.Column="3" Margin="0,0,0,5" HorizontalContentAlignment="Center" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding TftpClient.Port}" />
+
+        <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,3,6,5" VerticalAlignment="Center" Text="本地文件" />
+        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,8,5" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding TftpClient.LocalFile, UpdateSourceTrigger=PropertyChanged}" ToolTip="上传时读取、下载时写入的本地路径" />
+        <Button Grid.Row="1" Grid.Column="3" Margin="0,0,0,5" Style="{StaticResource RoundedButtonStyle}" Click="OnTftpBrowseLocalFileClick" ToolTip="选择本地文件">
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="FolderOpen20" Width="13" Height="13" Margin="0,0,4,0" />
+                <TextBlock Text="浏览" />
+            </StackPanel>
+        </Button>
+
+        <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,3,6,5" VerticalAlignment="Center" Text="远程文件" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,5" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding TftpClient.RemoteFile, UpdateSourceTrigger=PropertyChanged}" ToolTip="TFTP 服务器上的文件名" />
+
+        <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,3,6,5" VerticalAlignment="Center" Text="块大小" />
+        <ComboBox Grid.Row="3" Grid.Column="1" Width="150" HorizontalAlignment="Left" Margin="0,0,8,5" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding TftpClient.BlockSizes}" SelectedItem="{Binding TftpClient.SelectedBlockSize}" DisplayMemberPath="Name" />
+        <TextBlock Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Margin="0,3,0,5" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="支持块大小协商" />
+
+        <Border Grid.Row="4"
+                Grid.Column="0"
+                Grid.ColumnSpan="4"
+                Margin="0,2,0,8"
+                Padding="6,5"
+                Background="{DynamicResource SubtleToolbarBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="1"
+                CornerRadius="5">
+            <StackPanel Orientation="Horizontal">
+                <Button Margin="0,0,6,0" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding TftpClient.GetCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="FolderOpen20" Width="14" Height="14" Margin="0,0,5,0" />
+                        <TextBlock Text="下载" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,6,0" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding TftpClient.PutCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="DocumentArrowUp20" Width="14" Height="14" Margin="0,0,5,0" />
+                        <TextBlock Text="上传" />
+                    </StackPanel>
+                </Button>
+                <Border Style="{StaticResource ToolbarDividerStyle}" />
+                <Button Style="{StaticResource RoundedButtonStyle}" Command="{Binding TftpClient.BreakCommand}" ToolTip="中止当前传输">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Delete20" Width="14" Height="14" Margin="0,0,5,0" />
+                        <TextBlock Text="中止" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,0,0,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="{Binding TftpClient.ProgressText}" />
+                <TextBlock VerticalAlignment="Center" Text="传输进度" />
+            </DockPanel>
+            <ProgressBar Grid.Row="1" Height="14" Minimum="0" Maximum="100" Value="{Binding TftpClient.ProgressPercent}" IsIndeterminate="{Binding TftpClient.IsProgressIndeterminate}" />
+            <Border Grid.Row="2" Margin="0,8,0,0" Background="{DynamicResource TerminalBackgroundBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="4">
+                <TextBox x:Name="TftpLogTextBox"
+                         Text="{Binding TftpClient.LogText, Mode=OneWay}"
+                         TextChanged="OnTftpLogTextChanged"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         FontFamily="Cascadia Mono, Consolas"
+                         FontSize="11"
+                         Foreground="{DynamicResource TerminalTextBrush}"
+                         Padding="8,6"
+                         TextWrapping="NoWrap"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <TextBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="复制" Command="{x:Static ApplicationCommands.Copy}" />
+                            <MenuItem Header="全选" Command="{x:Static ApplicationCommands.SelectAll}" />
+                        </ContextMenu>
+                    </TextBox.ContextMenu>
+                </TextBox>
+            </Border>
+        </Grid>
+
+        <DockPanel Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,0,0,2">
+            <Button DockPanel.Dock="Right" Width="26" Height="{StaticResource ToolHeight}" Padding="0" Style="{StaticResource CompactIconButtonStyle}" Command="{Binding TftpClient.ClearLogCommand}" ToolTip="清空日志">
+                <ui:SymbolIcon Symbol="Delete20" Width="13" Height="13" />
+            </Button>
+            <TextBlock VerticalAlignment="Center" Text="{Binding TftpClient.StatusText}" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+    </Grid>
+</UserControl>

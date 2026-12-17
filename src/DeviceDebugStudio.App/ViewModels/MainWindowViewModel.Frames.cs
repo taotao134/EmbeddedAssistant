@@ -30,6 +30,113 @@ namespace DeviceDebugStudio.App.ViewModels;
 
 public partial class MainWindowViewModel
 {
+    [ObservableProperty]
+    private string frameTemplateValidationMessage = "模板有效";
+
+    [ObservableProperty]
+    private bool hasFrameTemplateError;
+
+    partial void OnFrameTemplateJsonChanged(string value) => ValidateFrameTemplateJsonPreview();
+
+    /// <summary>
+    /// 实时校验编辑框中的帧模板 JSON 语法与字段有效性。
+    /// </summary>
+    public void ValidateFrameTemplateJsonPreview()
+    {
+        if (string.IsNullOrWhiteSpace(FrameTemplateJson))
+        {
+            HasFrameTemplateError = true;
+            FrameTemplateValidationMessage = "模板为空";
+            return;
+        }
+
+        try
+        {
+            List<FrameTemplate> templates = DeserializeFrameTemplates(FrameTemplateJson);
+            ValidateFrameTemplates(templates);
+            int fieldCount = templates.Sum(item => item.Fields.Count);
+            HasFrameTemplateError = false;
+            FrameTemplateValidationMessage = $"模板有效 · {templates.Count} 套模板 / {fieldCount} 个字段";
+        }
+        catch (Exception exception) when (exception is JsonException or FormatException or ArgumentException or InvalidDataException)
+        {
+            HasFrameTemplateError = true;
+            FrameTemplateValidationMessage = $"模板错误：{exception.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void FormatFrameTemplateJson()
+    {
+        try
+        {
+            List<FrameTemplate> templates = DeserializeFrameTemplates(FrameTemplateJson);
+            ValidateFrameTemplates(templates);
+            FrameTemplateJson = SerializeFrameTemplates(templates);
+            StatusText = "帧模板 JSON 已格式化";
+        }
+        catch (Exception exception) when (exception is JsonException or FormatException or ArgumentException or InvalidDataException)
+        {
+            HasFrameTemplateError = true;
+            FrameTemplateValidationMessage = $"模板错误：{exception.Message}";
+            StatusText = $"格式化失败：{exception.Message}";
+        }
+    }
+
+    /// <summary>
+    /// 载入内置常用协议帧解析预设模板到编辑框（需点击“校验并应用模板”生效）。
+    /// </summary>
+    public void LoadPresetFrameTemplate(string presetKey)
+    {
+        FrameTemplate preset = presetKey switch
+        {
+            "fixed_sensor" => new FrameTemplate
+            {
+                Name = "定长传感器帧",
+                MatchOffset = 0,
+                MatchHex = "AA 55",
+                Mode = FramingMode.FixedLength,
+                FixedLength = 8,
+                Checksum = ChecksumKind.Crc16Modbus,
+                Fields =
+                [
+                    new FrameField { Name = "温度", Type = FrameFieldType.Int16, Offset = 2, LittleEndian = true, Scale = 0.1, Unit = "°C" },
+                    new FrameField { Name = "湿度", Type = FrameFieldType.UInt16, Offset = 4, LittleEndian = true, Scale = 0.1, Unit = "%" }
+                ]
+            },
+            "length_prefixed" => new FrameTemplate
+            {
+                Name = "变长帧头包",
+                MatchOffset = 0,
+                MatchHex = "7E",
+                Mode = FramingMode.LengthField,
+                LengthOffset = 1,
+                LengthSize = 1,
+                LengthAdjustment = 3,
+                Checksum = ChecksumKind.Add8,
+                Fields =
+                [
+                    new FrameField { Name = "命令字", Type = FrameFieldType.UInt8, Offset = 2 },
+                    new FrameField { Name = "有效负载", Type = FrameFieldType.Bytes, Offset = 3, Length = 1, LengthFromOffset = 1, OffsetFromLengthOffset = 0 }
+                ]
+            },
+            "ascii_line" => new FrameTemplate
+            {
+                Name = "CRLF 文本帧",
+                Mode = FramingMode.Line,
+                DelimiterHex = "0D 0A",
+                Fields =
+                [
+                    new FrameField { Name = "文本行", Type = FrameFieldType.Ascii, Offset = 0, Length = 64 }
+                ]
+            },
+            _ => new FrameTemplate()
+        };
+
+        FrameTemplateJson = SerializeTemplate(preset);
+        StatusText = $"已载入预设“{preset.Name}”，点击“校验并应用模板”即可生效";
+    }
+
     [RelayCommand]
     private void ApplyFrameTemplate()
     {
@@ -213,6 +320,7 @@ public partial class MainWindowViewModel
         LengthAdjustment = _frameTemplate.LengthAdjustment;
         IdleGapMs = _frameTemplate.IdleGapMs;
         FrameTemplateJson = SerializeFrameTemplates(_frameTemplates);
+        ValidateFrameTemplateJsonPreview();
     }
 
     private static IFrameCodec CreateCodec(FrameTemplate template) => template.Mode switch

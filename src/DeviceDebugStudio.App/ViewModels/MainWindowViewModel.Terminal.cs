@@ -40,6 +40,7 @@ public partial class MainWindowViewModel
     private string _activeQuery = "";
     private string _activeDirection = "全部";
     private bool _activeHex;
+    private bool _activeCaseSensitive;
     private int _filteredEvictions;
     private long _terminalBytes;
     private long _frameCharacters;
@@ -48,6 +49,7 @@ public partial class MainWindowViewModel
     public event Action? FilterApplied;
     public string[] Directions { get; } = ["全部", "RX", "TX", "异常"];
     [ObservableProperty] private string directionFilter = "全部";
+    [ObservableProperty] private bool searchCaseSensitive;
     [ObservableProperty] private string matchStatus = "";
     [ObservableProperty] private bool ansiResponses;
     [ObservableProperty] private bool autoReconnect;
@@ -62,6 +64,7 @@ public partial class MainWindowViewModel
     partial void OnSelectedEncodingNameChanged(string value)
     {
         lock (_decoderSync) _decoders.Clear();
+        RefreshSendValidation();
         ScheduleProfileSave();
         RestartSendRepeatIfActive();
     }
@@ -98,6 +101,7 @@ public partial class MainWindowViewModel
         _activeQuery = SearchText;
         _activeDirection = DirectionFilter;
         _activeHex = ReceiveAsHex;
+        _activeCaseSensitive = SearchCaseSensitive;
         _filteredEvictions = 0;
         UpdateMatchCount();
     }
@@ -194,7 +198,7 @@ public partial class MainWindowViewModel
     private void UpdateMatchCount() => MatchStatus = string.IsNullOrWhiteSpace(_activeQuery)
         && _activeDirection == "全部" ? "" : $"{VisibleRecords.Count:N0} 条";
 
-    private static bool Matches(TerminalRecordItem item, string direction, string query, bool hex, bool separators)
+    private static bool Matches(TerminalRecordItem item, string direction, string query, bool hex, bool separators, bool caseSensitive)
     {
         if (direction switch
         {
@@ -203,13 +207,14 @@ public partial class MainWindowViewModel
             "异常" => item.Direction != PacketDirection.Error,
             _ => item.IsSeparator && !separators
         }) return false;
-        return item.MatchesSearch(query, hex);
+        return item.MatchesSearch(query, hex, caseSensitive);
     }
 
     public bool IsTerminalRecordVisible(TerminalRecordItem item) =>
-        Matches(item, _activeDirection, _activeQuery, _activeHex, TerminalSeparatorEnabled);
+        Matches(item, _activeDirection, _activeQuery, _activeHex, TerminalSeparatorEnabled, _activeCaseSensitive);
 
     partial void OnSearchTextChanged(string value) => RefreshTerminalRecordsView(true);
+    partial void OnSearchCaseSensitiveChanged(bool value) => RefreshTerminalRecordsView();
     partial void OnDirectionFilterChanged(string value) => RefreshTerminalRecordsView();
     partial void OnReceiveAsHexChanged(bool value)
     {
@@ -226,7 +231,7 @@ public partial class MainWindowViewModel
         int generation = ++_filterGeneration;
         string query = SearchText.Trim();
         string direction = DirectionFilter;
-        bool hex = ReceiveAsHex, separators = TerminalSeparatorEnabled;
+        bool hex = ReceiveAsHex, separators = TerminalSeparatorEnabled, caseSensitive = SearchCaseSensitive;
         try
         {
             if (debounce && query.Length > 0) await Task.Delay(230, source.Token);
@@ -236,7 +241,7 @@ public partial class MainWindowViewModel
                 MatchStatus = "筛选中…";
                 return (_filteredEvictions, TerminalRecords.ToArray());
             }, DispatcherPriority.Background, source.Token);
-            bool Include(TerminalRecordItem row) => Matches(row, direction, query, hex, separators);
+            bool Include(TerminalRecordItem row) => Matches(row, direction, query, hex, separators, caseSensitive);
             var found = await Task.Run(() =>
             {
                 List<int> indices = [];
@@ -257,6 +262,7 @@ public partial class MainWindowViewModel
                 _activeQuery = query;
                 _activeDirection = direction;
                 _activeHex = hex;
+                _activeCaseSensitive = caseSensitive;
                 VisibleRecords.ReplaceAll(rows);
                 UpdateMatchCount();
                 FilterApplied?.Invoke();

@@ -2,10 +2,11 @@ using System.ComponentModel;
 using System.Windows;
 using DeviceDebugStudio.Infrastructure.Updates;
 using Wpf.Ui.Appearance;
+using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 
 namespace DeviceDebugStudio.App;
 
-public partial class UpdateProgressWindow : Window
+public partial class UpdateProgressWindow : FluentWindow
 {
     private bool _allowClose;
     private bool _operationCompleted;

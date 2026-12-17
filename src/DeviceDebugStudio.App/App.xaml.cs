@@ -285,7 +285,7 @@ public partial class App : Application
         Current.Resources["SidebarBackgroundBrush"] = new System.Windows.Media.SolidColorBrush(
             (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#172033" : "#E7EDF4"));
         Current.Resources["DividerBrush"] = new System.Windows.Media.SolidColorBrush(
-            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#28354A" : "#CBD5E1"));
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#334155" : "#CBD5E1"));
         Current.Resources["MutedTextBrush"] = new System.Windows.Media.SolidColorBrush(
             (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#94A3B8" : "#64748B"));
         Current.Resources["AccentSubtleBrush"] = new System.Windows.Media.SolidColorBrush(
@@ -297,9 +297,42 @@ public partial class App : Application
         Current.Resources["NavigationSelectedBrush"] = new System.Windows.Media.SolidColorBrush(
             (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#203A6B" : "#E0ECFF"));
         Current.Resources["ButtonSurfaceBrush"] = new System.Windows.Media.SolidColorBrush(
-            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#162033" : "#FFFFFF"));
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#1E293B" : "#F8FAFC"));
         Current.Resources["ButtonForegroundBrush"] = new System.Windows.Media.SolidColorBrush(
             (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#E5E7EB" : "#0F172A"));
+        // 新增语义表面、边框与状态芯片画刷，保证深浅双主题下的输入/按钮/只读层次一致
+        Current.Resources["ButtonBorderBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#3B4D66" : "#B8C7D9"));
+        Current.Resources["ButtonHoverBackgroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#26354D" : "#EFF6FF"));
+        Current.Resources["ButtonPressedBackgroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#1D3252" : "#DBEAFE"));
+        Current.Resources["InputSurfaceBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#0F172A" : "#FFFFFF"));
+        Current.Resources["SubtleToolbarBackgroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#151F30" : "#F8FAFC"));
+        Current.Resources["SegmentedTrackBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#182234" : "#E8EEF5"));
+        Current.Resources["SidebarCardBackgroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#1D293E" : "#88FFFFFF"));
+        Current.Resources["SidebarCardBorderBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#26FFFFFF" : "#220F172A"));
+        Current.Resources["ChipCheckedBackgroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#1D3A6D" : "#DBEAFE"));
+        Current.Resources["ChipCheckedBorderBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#3B82F6" : "#2563EB"));
+        Current.Resources["ChipCheckedForegroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#DBEAFE" : "#1D4ED8"));
+        Current.Resources["PrimaryDisabledBackgroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#263449" : "#CBD5E1"));
+        Current.Resources["PrimaryDisabledForegroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#64748B" : "#64748B"));
+        Current.Resources["StatusBadgeBackgroundBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#1A2538" : "#EEF3F8"));
+        Current.Resources["StatusConnectedDotBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#22C55E" : "#16A34A"));
+        Current.Resources["StatusDisconnectedDotBrush"] = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#64748B" : "#94A3B8"));
         Current.Resources["QuickCommandListCanvasBrush"] = new System.Windows.Media.SolidColorBrush(
             (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(dark ? "#131B2A" : "#F3F6FA"));
         Current.Resources["QuickCommandEditorBrush"] = new System.Windows.Media.SolidColorBrush(

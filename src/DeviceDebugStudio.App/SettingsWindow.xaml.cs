@@ -16,10 +16,12 @@ using WinFormsColorDialog = System.Windows.Forms.ColorDialog;
 using WinFormsDialogResult = System.Windows.Forms.DialogResult;
 using WinFormsIWin32Window = System.Windows.Forms.IWin32Window;
 using Wpf.Ui.Appearance;
+using DeviceDebugStudio.App.Dialogs;
+using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 
 namespace DeviceDebugStudio.App;
 
-public partial class SettingsWindow : Window
+public partial class SettingsWindow : FluentWindow
 {
     private readonly MainWindowViewModel _viewModel;
     private string _selectedPage = "TerminalDisplay";
@@ -333,6 +335,18 @@ public partial class SettingsWindow : Window
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    private void OnEditHighlightRulesClick(object sender, RoutedEventArgs e)
+    {
+        HighlightRulesDialog dialog = new(
+            this,
+            _viewModel.TerminalErrorHighlightKeywords,
+            _viewModel.TerminalWarnHighlightKeywords);
+        if (dialog.ShowDialog() == true)
+        {
+            _viewModel.ApplyHighlightKeywords(dialog.ErrorKeywords, dialog.WarnKeywords);
+        }
+    }
 
     private sealed class DialogOwner(nint handle) : WinFormsIWin32Window
     {

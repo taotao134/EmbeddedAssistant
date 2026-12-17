@@ -40,6 +40,14 @@ public partial class MainWindowViewModel
     private volatile bool _listening;
     public bool OfflineBusy { get; private set; }
     [ObservableProperty] private bool operationActive;
+    [ObservableProperty] private string sendValidationSummary = "0 B";
+    [ObservableProperty] private bool hasSendValidationError;
+    [ObservableProperty] private string sendValidationToolTip = "当前待发送字节数（含换行与校验）";
+
+    /// <summary>
+    /// 供界面下拉选择的最近发送历史列表（最新在最前）。
+    /// </summary>
+    public ObservableCollection<string> SendHistoryItems { get; } = [];
 
     private void RememberSend(string text)
     {
@@ -47,6 +55,13 @@ public partial class MainWindowViewModel
         _history.Add(text);
         if (_history.Count > 100) _history.RemoveAt(0);
         _historyIndex = _history.Count;
+
+        SendHistoryItems.Remove(text);
+        SendHistoryItems.Insert(0, text);
+        while (SendHistoryItems.Count > 30)
+        {
+            SendHistoryItems.RemoveAt(SendHistoryItems.Count - 1);
+        }
     }
 
     public void BrowseHistory(int delta)
@@ -55,6 +70,52 @@ public partial class MainWindowViewModel
         if (_historyIndex == _history.Count) _draft = SendText;
         _historyIndex = Math.Clamp(_historyIndex + delta, 0, _history.Count);
         SendText = _historyIndex == _history.Count ? _draft : _history[_historyIndex];
+    }
+
+    /// <summary>
+    /// 将选中的发送历史条目回填到发送输入框。
+    /// </summary>
+    public void ApplySendHistoryItem(string item)
+    {
+        if (string.IsNullOrEmpty(item))
+        {
+            return;
+        }
+
+        SendText = item;
+        int index = _history.IndexOf(item);
+        _historyIndex = index >= 0 ? index : _history.Count;
+    }
+
+    [RelayCommand]
+    private void ClearSendText() => SendText = string.Empty;
+
+    /// <summary>
+    /// 实时计算当前发送内容对应的实际字节数并校验 HEX 格式合法性。
+    /// </summary>
+    public void RefreshSendValidation()
+    {
+        if (string.IsNullOrEmpty(SendText))
+        {
+            HasSendValidationError = false;
+            SendValidationSummary = "0 B";
+            SendValidationToolTip = "当前待发送内容为空";
+            return;
+        }
+
+        try
+        {
+            byte[] bytes = BuildSendPayload(SendText, SendAsHex, SelectedLineEnding, SelectedSendChecksum, ChecksumLittleEndian);
+            HasSendValidationError = false;
+            SendValidationSummary = $"{bytes.Length} B";
+            SendValidationToolTip = $"将实际发送 {bytes.Length} 字节（编码 {SelectedEncodingName}，换行 {SelectedLineEnding}，校验 {SelectedSendChecksum}）";
+        }
+        catch (Exception exception) when (exception is FormatException or ArgumentException)
+        {
+            HasSendValidationError = true;
+            SendValidationSummary = SendAsHex ? "HEX 格式错误" : "内容格式错误";
+            SendValidationToolTip = exception.Message;
+        }
     }
 
     public string PreviewPayload()

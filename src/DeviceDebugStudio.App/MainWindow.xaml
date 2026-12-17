@@ -3,8 +3,9 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                  xmlns:converters="clr-namespace:DeviceDebugStudio.App.Converters"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:converters="clr-namespace:DeviceDebugStudio.App.Converters"
+                 xmlns:views="clr-namespace:DeviceDebugStudio.App.Views"
                  xmlns:core="clr-namespace:DeviceDebugStudio.Core.Transports;assembly=DeviceDebugStudio.Core"
                  xmlns:infra="clr-namespace:DeviceDebugStudio.Infrastructure.Transports;assembly=DeviceDebugStudio.Infrastructure"
                  xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
@@ -105,8 +106,37 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="SerialCheckStyle" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Height" Value="{StaticResource ToolHeight}" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <DataTemplate x:Key="EmptyTerminalTemplate">
+            <StackPanel HorizontalAlignment="Center" TextElement.Foreground="{DynamicResource TerminalTextBrush}">
+                <ui:SymbolIcon Symbol="VirtualNetwork20" FontSize="24" Opacity="0.55" />
+                <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Opacity="0.8">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="连接设备后，收发数据将在这里显示" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                    <Setter Property="Text" Value="已连接，等待收发数据" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                    <Setter Property="Text" Value="已暂停显示" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
         <Style x:Key="ConnectionFieldLabelStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="9" />
+            <Setter Property="FontSize" Value="10" />
             <Setter Property="Height" Value="13" />
             <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
             <Setter Property="Margin" Value="3,0,0,2" />
@@ -119,7 +149,7 @@
         <Style x:Key="SendOptionLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -129,56 +159,83 @@
             <RowDefinition Height="44" />
             <RowDefinition Height="0" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="22" />
+            <RowDefinition Height="26" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0"
-                     Icon="{ui:SymbolIcon DeveloperBoard24}"
-                     Title="{Binding RelativeSource={RelativeSource AncestorType={x:Type ui:FluentWindow}}, Path=Title}">
-            <ui:TitleBar.TrailingContent>
-                <DockPanel x:Name="TitleTools" Margin="10,0" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Padding="6,2"
-                                VerticalAlignment="Center"
-                                Background="{DynamicResource SidebarBackgroundBrush}"
-                                BorderBrush="{DynamicResource DividerBrush}"
-                                BorderThickness="1"
-                                CornerRadius="5">
-                            <TextBlock VerticalAlignment="Center"
-                                       FontSize="11"
-                                       MaxWidth="185"
-                                       Foreground="{DynamicResource MutedTextBrush}"
-                                       TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding ConnectionSummary}"
-                                       Text="{Binding ConnectionSummary}" />
-                        </Border>
-                        <Border Width="1"
-                                Height="16"
-                                Margin="8,0,6,0"
-                                Background="{DynamicResource DividerBrush}" />
-                        <Button Style="{StaticResource IconButtonStyle}" ToolTip="显示或隐藏设备面板" Click="OnToggleDevicePanelClick">
-                            <ui:SymbolIcon Symbol="PanelLeft20" Width="15" Height="15" FontSize="15" />
-                        </Button>
-                        <Button Style="{StaticResource IconButtonStyle}" ToolTip="切换主题" Click="OnToggleThemeClick">
-                            <ui:SymbolIcon Symbol="DarkTheme20" Width="15" Height="15" FontSize="15" />
-                        </Button>
-                        <Button Style="{StaticResource RoundedButtonStyle}" Height="26" Padding="8,2" Click="OnToggleCommandPanelClick" Content="快捷指令" />
-                        <Button Style="{StaticResource RoundedButtonStyle}" Height="26" Padding="8,2" Click="OnFocusMode" Content="专注 F11" />
-                        <Button Style="{StaticResource IconButtonStyle}" ToolTip="打开捕获数据库" Click="OnOpenCaptureClick">
-                            <ui:SymbolIcon Symbol="FolderOpen20" Width="15" Height="15" FontSize="15" />
-                        </Button>
-                        <Button Style="{StaticResource IconButtonStyle}"
-                                ToolTip="检查 GitHub 更新"
-                                Click="OnCheckForUpdatesClick">
-                            <ui:SymbolIcon Symbol="ArrowSync20" Width="15" Height="15" FontSize="15" />
-                        </Button>
-                        <Button Style="{StaticResource IconButtonStyle}" ToolTip="设置" Click="OnOpenSettingsClick">
-                            <ui:SymbolIcon Symbol="Settings20" Width="15" Height="15" FontSize="15" />
-                        </Button>
-                    </StackPanel>
-                </DockPanel>
-            </ui:TitleBar.TrailingContent>
-        </ui:TitleBar>
+        <Grid Grid.Row="0">
+            <ui:TitleBar Icon="{ui:SymbolIcon DeveloperBoard24}"
+                         Title="{Binding RelativeSource={RelativeSource AncestorType={x:Type ui:FluentWindow}}, Path=Title}">
+                <ui:TitleBar.TrailingContent>
+                    <DockPanel x:Name="TitleTools" Margin="10,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Padding="9,3"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource StatusBadgeBackgroundBrush}"
+                                    BorderThickness="0"
+                                    CornerRadius="12"
+                                    ToolTip="{Binding ConnectionSummary}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource StatusDisconnectedDotBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource StatusConnectedDotBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock VerticalAlignment="Center"
+                                               FontSize="11"
+                                               MaxWidth="165"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Text="{Binding ConnectionSummary}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource ToolbarDividerStyle}" />
+                            <Button Style="{StaticResource ToolButtonStyle}" Click="OnToggleCommandPanelClick" ToolTip="打开快捷指令窗口 (Ctrl+K)">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Flash20" Width="13" Height="13" Margin="0,0,4,0" FontSize="13" />
+                                    <TextBlock Text="快捷指令" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource ToolButtonStyle}" Click="OnFocusMode" ToolTip="切换专注模式 (F11)">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="FullScreenMaximize20" Width="13" Height="13" Margin="0,0,4,0" FontSize="13" />
+                                    <TextBlock Text="专注 F11" />
+                                </StackPanel>
+                            </Button>
+                            <Border Style="{StaticResource ToolbarDividerStyle}" />
+                            <Button Style="{StaticResource IconButtonStyle}" ToolTip="显示或隐藏设备面板" Click="OnToggleDevicePanelClick">
+                                <ui:SymbolIcon Symbol="PanelLeft20" Width="15" Height="15" FontSize="15" />
+                            </Button>
+                            <Button Style="{StaticResource IconButtonStyle}" ToolTip="切换主题" Click="OnToggleThemeClick">
+                                <ui:SymbolIcon Symbol="DarkTheme20" Width="15" Height="15" FontSize="15" />
+                            </Button>
+                            <Border Style="{StaticResource ToolbarDividerStyle}" />
+                            <Button Style="{StaticResource IconButtonStyle}" ToolTip="打开捕获数据库" Click="OnOpenCaptureClick">
+                                <ui:SymbolIcon Symbol="FolderOpen20" Width="15" Height="15" FontSize="15" />
+                            </Button>
+                            <Button Style="{StaticResource IconButtonStyle}"
+                                    ToolTip="检查 GitHub 更新"
+                                    Click="OnCheckForUpdatesClick">
+                                <ui:SymbolIcon Symbol="ArrowSync20" Width="15" Height="15" FontSize="15" />
+                            </Button>
+                            <Button Style="{StaticResource IconButtonStyle}" ToolTip="设置" Click="OnOpenSettingsClick">
+                                <ui:SymbolIcon Symbol="Settings20" Width="15" Height="15" FontSize="15" />
+                            </Button>
+                        </StackPanel>
+                    </DockPanel>
+                </ui:TitleBar.TrailingContent>
+            </ui:TitleBar>
+            <Border Height="1"
+                    VerticalAlignment="Bottom"
+                    Background="{DynamicResource DividerBrush}"
+                    IsHitTestVisible="False" />
+        </Grid>
 
         <Grid x:Name="PanelLayoutGrid" Grid.Row="2" ClipToBounds="True">
                 <Grid.ColumnDefinitions>
@@ -206,13 +263,23 @@
                     </Grid.Style>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <DockPanel Margin="2,0,2,8">
-                        <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Style="{StaticResource SectionLabelStyle}" Text="设备工作区" />
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Grid Grid.Row="0" Margin="2,0,2,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   VerticalAlignment="Center"
+                                   Margin="0"
+                                   FontWeight="SemiBold"
+                                   Style="{StaticResource SectionLabelStyle}"
+                                   Text="设备工作区" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <Button Style="{StaticResource IconButtonStyle}" ToolTip="新增设备" Command="{Binding AddProfileCommand}">
                                 <ui:SymbolIcon Symbol="Add20" />
                             </Button>
@@ -220,13 +287,77 @@
                                 <ui:SymbolIcon Symbol="Delete20" />
                             </Button>
                         </StackPanel>
-                    </DockPanel>
-                    <StackPanel Grid.Row="1" VerticalAlignment="Top">
-                        <TextBox Height="26" Style="{StaticResource CompactTextBoxStyle}" ToolTip="输入设备名称筛选" TextChanged="OnProfileSearch"/>
-                        <CheckBox x:Name="AutoHideDevice" Content="选择后隐藏" FontSize="11" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Margin="0,0,0,6">
+                        <Border Height="{StaticResource ToolHeight}"
+                                Background="{DynamicResource InputSurfaceBrush}"
+                                BorderThickness="1"
+                                CornerRadius="5">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource MutedTextBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="26" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Grid.Column="0"
+                                               Symbol="Search20"
+                                               Width="13"
+                                               Height="13"
+                                               FontSize="13"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               IsHitTestVisible="False" />
+                                <TextBlock Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           Margin="2,0,6,0"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource MutedTextBrush}"
+                                           Opacity="0.72"
+                                           Text="搜索设备..."
+                                           IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=ProfileSearchTextBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBox x:Name="ProfileSearchTextBox"
+                                         Grid.Column="1"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Padding="2,1,6,1"
+                                         FontSize="11"
+                                         Foreground="{DynamicResource ButtonForegroundBrush}"
+                                         VerticalContentAlignment="Center"
+                                         ToolTip="输入设备名称筛选"
+                                         TextChanged="OnProfileSearch" />
+                            </Grid>
+                        </Border>
+                        <CheckBox x:Name="AutoHideDevice" Margin="2,5,0,0" FontSize="11" IsChecked="False"
+                                  ToolTip="点击设备后自动收起左侧设备栏。点击标题栏的侧栏按钮可重新打开。">
+                            <TextBlock Text="选中设备后自动收起侧栏" TextWrapping="Wrap" />
+                        </CheckBox>
                     </StackPanel>
-                    <ListBox x:Name="ProfilesList" Margin="0,55,0,0" PreviewMouseLeftButtonUp="OnProfileChosen"
-                             Grid.Row="1"
+                    <ListBox x:Name="ProfilesList" Margin="0" Padding="0" PreviewMouseLeftButtonUp="OnProfileChosen"
+                             Grid.Row="2"
                              ItemsSource="{Binding Profiles}"
                              SelectedItem="{Binding SelectedProfile}"
                              BorderThickness="0"
@@ -235,11 +366,12 @@
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                <Setter Property="Margin" Value="0,2" />
+                                <!-- WPF UI 的滚动条浮在内容上方，给展开的滚动条留出独立空间。 -->
+                                <Setter Property="Margin" Value="0,2,16,2" />
                                 <Setter Property="Padding" Value="0" />
-                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Background" Value="{DynamicResource SidebarCardBackgroundBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundBrush}" />
-                                <Setter Property="BorderBrush" Value="Transparent" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource SidebarCardBorderBrush}" />
                                 <Setter Property="BorderThickness" Value="1" />
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -252,17 +384,28 @@
                                                     BorderThickness="{TemplateBinding BorderThickness}"
                                                     CornerRadius="6"
                                                     SnapsToDevicePixels="True">
-                                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                                <Grid>
+                                                    <Border x:Name="SelectedAccentBar"
+                                                            Width="3"
+                                                            Margin="2,6,0,6"
+                                                            HorizontalAlignment="Left"
+                                                            Background="{DynamicResource AccentBrush}"
+                                                            CornerRadius="1.5"
+                                                            Visibility="Collapsed" />
+                                                    <ContentPresenter Margin="3,0,0,0"
+                                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                                </Grid>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="ProfileItemBorder" Property="Background" Value="{DynamicResource ButtonSurfaceBrush}" />
+                                                    <Setter TargetName="ProfileItemBorder" Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
                                                     <Setter TargetName="ProfileItemBorder" Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
                                                 </Trigger>
                                                 <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="ProfileItemBorder" Property="Background" Value="{DynamicResource ButtonSurfaceBrush}" />
+                                                    <Setter TargetName="ProfileItemBorder" Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
                                                     <Setter TargetName="ProfileItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter TargetName="SelectedAccentBar" Property="Visibility" Value="Visible" />
                                                 </Trigger>
                                                 <Trigger Property="IsEnabled" Value="False">
                                                     <Setter TargetName="ProfileItemBorder" Property="Opacity" Value="0.5" />
@@ -278,7 +421,7 @@
                                 <Grid>
                                     <Grid.Style>
                                         <Style TargetType="Grid">
-                                            <Setter Property="Margin" Value="4,5" />
+                                            <Setter Property="Margin" Value="4,4" />
                                             <Setter Property="MinHeight" Value="38" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
@@ -330,9 +473,19 @@
                                         </ui:SymbolIcon>
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   ToolTip="{Binding Name}" />
+                                        <TextBlock TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding Name}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                            <Setter Property="Text" Value="{Binding DataContext.ProfileDisplayName, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                         <TextBlock FontSize="11"
                                                    Foreground="{DynamicResource MutedTextBrush}"
                                                    Text="{Binding Transport.Kind}" />
@@ -342,13 +495,14 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                    <StackPanel Grid.Row="3" Margin="0,2,0,0">
+                        <Border Height="1" Margin="0,6,0,8" Background="{DynamicResource DividerBrush}" />
                         <TextBlock Style="{StaticResource SectionLabelStyle}" Text="当前设备名称" />
                         <TextBox Margin="0,0,0,7" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" />
                         <Button x:Name="ProfileActionsButton"
                                 Margin="0,0,0,6"
                                 Padding="8,6"
-                                HorizontalContentAlignment="Left"
+                                HorizontalContentAlignment="Stretch"
                                 Style="{StaticResource RoundedButtonStyle}"
                                 Click="OnOpenProfileActionsClick">
                             <Button.ContextMenu>
@@ -362,12 +516,15 @@
                                     <MenuItem Header="打开捕获数据库" Click="OnOpenCaptureClick" />
                                 </ContextMenu>
                             </Button.ContextMenu>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="MoreHorizontal20" />
-                                <TextBlock Margin="8,0,0,0" Text="配置操作" />
-                            </StackPanel>
+                            <DockPanel LastChildFill="True">
+                                <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronDown20" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="MoreHorizontal20" />
+                                    <TextBlock Margin="8,0,0,0" Text="配置操作" />
+                                </StackPanel>
+                            </DockPanel>
                         </Button>
-                        <Button Padding="8,6" HorizontalContentAlignment="Left" Command="{Binding SaveSelectedProfileCommand}">
+                        <Button Padding="8,6" HorizontalContentAlignment="Left" Style="{StaticResource SecondaryAccentButtonStyle}" Command="{Binding SaveSelectedProfileCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Save20" />
                                 <TextBlock Margin="8,0,0,0" Text="保存设备配置" />
@@ -398,107 +555,118 @@
                 </Grid.RowDefinitions>
 
                 <Border Grid.Row="0" x:Name="ModesBar"
-                        Padding="8,3"
+                        Padding="8,4"
                         Background="{DynamicResource PanelBackgroundBrush}"
                         BorderBrush="{DynamicResource DividerBrush}"
                         BorderThickness="0,0,0,1">
                     <DockPanel LastChildFill="True">
                         <Button DockPanel.Dock="Right"
-                                Margin="4,0,0,0"
+                                Margin="6,0,0,0"
                                 Style="{StaticResource IconButtonStyle}"
                                 ToolTip="添加窗口"
                                 Click="OnAddWindowClick">
                             <ui:SymbolIcon Symbol="Add20" />
                         </Button>
-                    <ListBox ItemsSource="{Binding WorkspaceModes}"
-                             SelectedItem="{Binding SelectedWorkspaceMode}"
-                             BorderThickness="0"
-                             Background="Transparent"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                <Setter Property="MinWidth" Value="0" />
-                                <Setter Property="Height" Value="26" />
-                                <Setter Property="Margin" Value="0,0,4,0" />
-                                <Setter Property="Padding" Value="8,2" />
-                                <Setter Property="Background" Value="{DynamicResource ButtonSurfaceBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundBrush}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
-                                <Setter Property="BorderThickness" Value="1" />
-                                <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="ModeBorder"
-                                                    Background="{TemplateBinding Background}"
-                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                                    CornerRadius="5"
-                                                    SnapsToDevicePixels="True">
-                                                <ContentPresenter Margin="{TemplateBinding Padding}"
-                                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="ModeBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                </Trigger>
-                                                 <Trigger Property="IsSelected" Value="True">
-                                                     <Setter TargetName="ModeBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                 </Trigger>
-                                                <Trigger Property="IsEnabled" Value="False">
-                                                    <Setter TargetName="ModeBorder" Property="Opacity" Value="0.5" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:SymbolIcon Width="13" Height="13" Margin="0,0,4,0" FontSize="13">
-                                        <ui:SymbolIcon.Style>
-                                            <Style TargetType="ui:SymbolIcon">
-                                                <Setter Property="Symbol" Value="SerialPort20" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Mode}" Value="Network">
-                                                        <Setter Property="Symbol" Value="VirtualNetwork20" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Mode}" Value="Bluetooth">
-                                                        <Setter Property="Symbol" Value="Bluetooth20" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Mode}" Value="Tftp">
-                                                        <Setter Property="Symbol" Value="DocumentArrowUp20" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Mode}" Value="PowerShell">
-                                                        <Setter Property="Symbol" Value="Document20" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </ui:SymbolIcon.Style>
-                                    </ui:SymbolIcon>
-                                    <TextBlock VerticalAlignment="Center" FontSize="10" FontWeight="Normal" Text="{Binding Name}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                        <Border Padding="3"
+                                HorizontalAlignment="Left"
+                                Background="{DynamicResource SegmentedTrackBrush}"
+                                BorderBrush="{DynamicResource DividerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="7">
+                            <ListBox ItemsSource="{Binding WorkspaceModes}"
+                                     SelectedItem="{Binding SelectedWorkspaceMode}"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                        <Setter Property="MinWidth" Value="0" />
+                                        <Setter Property="Height" Value="{StaticResource ToolHeight}" />
+                                        <Setter Property="Margin" Value="0,0,2,0" />
+                                        <Setter Property="Padding" Value="9,2" />
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                                        <Setter Property="BorderBrush" Value="Transparent" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="ModeBorder"
+                                                            Background="{TemplateBinding Background}"
+                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                            CornerRadius="5"
+                                                            SnapsToDevicePixels="True">
+                                                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="ModeBorder" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="ModeBorder" Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                                                            <Setter TargetName="ModeBorder" Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsEnabled" Value="False">
+                                                            <Setter TargetName="ModeBorder" Property="Opacity" Value="0.5" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ui:SymbolIcon Width="13" Height="13" Margin="0,0,4,0" FontSize="13">
+                                                <ui:SymbolIcon.Style>
+                                                    <Style TargetType="ui:SymbolIcon">
+                                                        <Setter Property="Symbol" Value="SerialPort20" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Mode}" Value="Network">
+                                                                <Setter Property="Symbol" Value="VirtualNetwork20" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Mode}" Value="Bluetooth">
+                                                                <Setter Property="Symbol" Value="Bluetooth20" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Mode}" Value="Tftp">
+                                                                <Setter Property="Symbol" Value="DocumentArrowUp20" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Mode}" Value="PowerShell">
+                                                                <Setter Property="Symbol" Value="Document20" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ui:SymbolIcon.Style>
+                                            </ui:SymbolIcon>
+                                            <TextBlock VerticalAlignment="Center" FontSize="11" Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
                     </DockPanel>
                 </Border>
 
                 <Border x:Name="ConnectionHeaderBorder"
                         Grid.Row="1"
                         MinHeight="26"
-                        Padding="8,2"
-                        Background="{DynamicResource PanelBackgroundBrush}"
+                        Padding="8,5"
+                        Background="{DynamicResource SubtleToolbarBackgroundBrush}"
                         BorderBrush="{DynamicResource DividerBrush}"
                         BorderThickness="0,0,0,1">
                     <Border.Style>
@@ -521,18 +689,19 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel x:Name="ConnectionActionsPanel"
                                     Grid.Column="1"
-                                    Margin="10,0,0,0"
+                                    Margin="10,15,0,0"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center">
+                            <Border Style="{StaticResource ToolbarDividerStyle}" Height="20" Margin="0,0,10,0" />
                             <Button x:Name="ConnectionActionButton"
-                                    Height="24"
-                                    MinHeight="24"
-                                    Padding="6,2"
-                                    FontSize="10"
+                                    Height="{StaticResource ToolHeight}"
+                                    MinHeight="{StaticResource ToolHeight}"
+                                    Padding="10,2"
+                                    FontSize="11"
                                     Style="{StaticResource ConnectionButtonStyle}"
                                     Command="{Binding ToggleConnectionCommand}">
                                 <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Width="13" Height="13" Margin="0,0,3,0" Symbol="PlugConnected20" />
+                                    <ui:SymbolIcon Width="13" Height="13" Margin="0,0,4,0" Symbol="PlugConnected20" />
                                     <TextBlock Text="{Binding ConnectionButtonText}" />
                                 </StackPanel>
                             </Button>
@@ -548,7 +717,7 @@
                                       VerticalScrollBarVisibility="Disabled"
                                       PanningMode="HorizontalOnly">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <StackPanel Width="100" Height="39" Margin="0,0,4,0" VerticalAlignment="Top">
+                                <StackPanel Width="100" Margin="0,0,4,0" VerticalAlignment="Top">
                                     <StackPanel.Style>
                                         <Style TargetType="StackPanel">
                                             <Style.Triggers>
@@ -559,7 +728,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="传输方式" />
-                                    <ComboBox Height="24"
+                                    <ComboBox
                                               Style="{StaticResource ConnectionComboBoxStyle}"
                                               ItemsSource="{Binding AvailableTransportOptions}"
                                               SelectedItem="{Binding SelectedTransportOption}"
@@ -578,9 +747,9 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <StackPanel Width="148" Height="39" Margin="0,0,2,0" VerticalAlignment="Top">
+                                <StackPanel Width="148" Margin="0,0,2,0" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="串口" />
-                                    <ComboBox Height="24"
+                                    <ComboBox
                                               Style="{StaticResource ConnectionComboBoxStyle}"
                                               ItemsSource="{Binding SerialPorts}"
                                               SelectedValue="{Binding PortName}"
@@ -588,15 +757,15 @@
                                               DisplayMemberPath="CompactDisplayName"
                                               ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}" />
                                 </StackPanel>
-                                <StackPanel Width="24" Height="39" Margin="0,0,2,0" VerticalAlignment="Top">
+                                <StackPanel Width="{StaticResource ToolHeight}" Margin="0,0,2,0" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text=" " />
                                     <Button Margin="0" Style="{StaticResource CompactIconButtonStyle}" ToolTip="刷新串口" Command="{Binding RefreshPortsCommand}">
                                         <ui:SymbolIcon Symbol="ArrowSync20" FontSize="14" />
                                     </Button>
                                 </StackPanel>
-                                <StackPanel Width="88" Height="39" Margin="2,0,4,0" VerticalAlignment="Top">
+                                <StackPanel Width="88" Margin="2,0,4,0" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="波特率" />
-                                    <ComboBox Height="24"
+                                    <ComboBox Height="{StaticResource ToolHeight}"
                                               x:Name="BaudRateComboBox"
                                               Style="{StaticResource ConnectionComboBoxStyle}"
                                               IsEditable="True"
@@ -604,31 +773,41 @@
                                               ItemsSource="{Binding BaudRates}"
                                               Text="{Binding BaudRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
-                                <StackPanel Height="39" Margin="0,0,6,0" VerticalAlignment="Top">
+                                <StackPanel Margin="0,0,2,0" VerticalAlignment="Top">
+                                    <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="帧格式" />
+                                    <Button Height="{StaticResource ToolHeight}"
+                                            MinHeight="{StaticResource ToolHeight}"
+                                            Padding="7,2"
+                                            Style="{StaticResource RoundedButtonStyle}"
+                                            Click="OnSerialOptions"
+                                            ToolTip="{Binding SerialFrameFormatToolTip}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock FontFamily="Cascadia Mono, Consolas"
+                                                       FontSize="10"
+                                                       Text="{Binding SerialFrameFormatSummary}" />
+                                            <ui:SymbolIcon Symbol="ChevronDown20"
+                                                           Width="11"
+                                                           Height="11"
+                                                           Margin="4,0,0,0"
+                                                           Foreground="{DynamicResource MutedTextBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <Border Style="{StaticResource ToolbarDividerStyle}" Height="20" Margin="6,15,8,0" VerticalAlignment="Top" />
+                                <StackPanel Margin="0,0,6,0" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text=" " />
-                                    <CheckBox Height="24"
-                                              MinWidth="0"
-                                              Margin="0"
-                                              Padding="0"
-                                              HorizontalContentAlignment="Left"
-                                              VerticalAlignment="Top"
-                                              FontSize="10"
+                                    <CheckBox Style="{StaticResource SerialCheckStyle}"
                                               Content="DTR"
                                               IsChecked="{Binding DtrEnable}" />
                                 </StackPanel>
-                                <StackPanel Height="39" Margin="0" VerticalAlignment="Top">
+                                <StackPanel Margin="0" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text=" " />
-                                    <CheckBox Height="24"
-                                              MinWidth="0"
-                                              Margin="0"
-                                              Padding="0"
-                                              HorizontalContentAlignment="Left"
-                                              VerticalAlignment="Top"
-                                              FontSize="10"
+                                    <CheckBox Style="{StaticResource SerialCheckStyle}"
                                               Content="RTS"
                                               IsChecked="{Binding RtsEnable}" />
                                 </StackPanel>
-                                <CheckBox Margin="10,13,0,0" Content="自动重连" FontSize="11" IsChecked="{Binding AutoReconnect}" />
+                                <Border Style="{StaticResource ToolbarDividerStyle}" Height="20" Margin="6,15,8,0" VerticalAlignment="Top" />
+                                <CheckBox Style="{StaticResource SerialCheckStyle}" Margin="0,15,0,0" Content="自动重连" IsChecked="{Binding AutoReconnect}" />
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -645,7 +824,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <StackPanel Width="140" Height="39" Margin="0,0,5,0" VerticalAlignment="Top">
+                                <StackPanel Width="140" Margin="0,0,5,0" VerticalAlignment="Top">
                                     <TextBlock>
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource ConnectionFieldLabelStyle}">
@@ -658,12 +837,12 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <TextBox Height="24"
+                                    <TextBox
                                              Style="{StaticResource ConnectionTextBoxStyle}"
                                              Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="TCP 服务器或 UDP 目标的 IP 地址、主机名" />
                                 </StackPanel>
-                                <StackPanel Width="64" Height="39" Margin="0,0,6,0" VerticalAlignment="Top">
+                                <StackPanel Width="64" Margin="0,0,6,0" VerticalAlignment="Top">
                                     <TextBlock>
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource ConnectionFieldLabelStyle}">
@@ -676,7 +855,7 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <TextBox Height="24"
+                                    <TextBox
                                              Style="{StaticResource ConnectionTextBoxStyle}"
                                              Text="{Binding RemotePort}"
                                              ToolTip="TCP 服务器或 UDP 目标的端口号" />
@@ -697,7 +876,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <StackPanel Width="112" Height="39" Margin="0,0,5,0" VerticalAlignment="Top">
+                                <StackPanel Width="112" Margin="0,0,5,0" VerticalAlignment="Top">
                                     <TextBlock>
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource ConnectionFieldLabelStyle}">
@@ -710,12 +889,12 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <TextBox Height="24"
+                                    <TextBox
                                              Style="{StaticResource ConnectionTextBoxStyle}"
                                              Text="{Binding LocalAddress, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="TCP 服务端绑定的本机 IP；0.0.0.0 表示监听所有网卡" />
                                 </StackPanel>
-                                <StackPanel Width="64" Height="39" Margin="0,0,6,0" VerticalAlignment="Top">
+                                <StackPanel Width="64" Margin="0,0,6,0" VerticalAlignment="Top">
                                     <TextBlock>
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource ConnectionFieldLabelStyle}">
@@ -728,7 +907,7 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <TextBox Height="24"
+                                    <TextBox
                                              Style="{StaticResource ConnectionTextBoxStyle}"
                                              Text="{Binding LocalPort}"
                                              ToolTip="本机绑定或监听的端口号" />
@@ -746,15 +925,15 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <StackPanel Width="210" Height="39" Margin="0,0,4,0" VerticalAlignment="Top">
+                                <StackPanel Width="210" Margin="0,0,4,0" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="蓝牙设备" />
-                                    <ComboBox Height="24"
+                                    <ComboBox
                                               Style="{StaticResource ConnectionComboBoxStyle}"
                                               ItemsSource="{Binding BleDevices}"
                                               SelectedItem="{Binding SelectedBleDevice}"
                                               DisplayMemberPath="DisplayName" />
                                 </StackPanel>
-                                <StackPanel Width="24" Height="39" VerticalAlignment="Top">
+                                <StackPanel Width="{StaticResource ToolHeight}" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text=" " />
                                     <Button Margin="0" Style="{StaticResource CompactIconButtonStyle}" ToolTip="扫描 BLE" Command="{Binding ScanBleCommand}">
                                         <ui:SymbolIcon Symbol="BluetoothSearching20" Width="14" Height="14" />
@@ -763,7 +942,7 @@
                                 </StackPanel>
                             <StackPanel Width="190" Visibility="{Binding IsTcpServer,Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="发送目标"/>
-                                <ComboBox Height="24" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding ClientTargets}" SelectedItem="{Binding TargetClient}"/>
+                                <ComboBox Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding ClientTargets}" SelectedItem="{Binding TargetClient}"/>
                             </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
@@ -790,129 +969,262 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="8" />
-                            <RowDefinition x:Name="SendRow" Height="92" MinHeight="90" MaxHeight="346" />
-                        </Grid.RowDefinitions>
+                                <RowDefinition x:Name="SendRow" Height="96" MinHeight="82" MaxHeight="346" />
+                            </Grid.RowDefinitions>
 
-                            <Grid x:Name="TerminalToolbarGrid" Margin="0,0,0,4" MinHeight="32">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <WrapPanel x:Name="TerminalToolsPanel"
-                                           Grid.Column="1"
-                                           Margin="10,0,0,0"
-                                           VerticalAlignment="Center">
-                                    <ComboBox Width="96" Height="25" Style="{StaticResource ConnectionComboBoxStyle}" SelectedIndex="{Binding SelectedIndex, ElementName=TerminalDisplayTabs, Mode=TwoWay}">
-                                        <ComboBoxItem Content="连续文本"/><ComboBoxItem Content="表格"/><ComboBoxItem Content="ANSI 终端"/>
-                                    </ComboBox>
-                                    <ComboBox Width="68" Margin="4,0,4,0" Height="25" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding Directions}" SelectedItem="{Binding DirectionFilter}"/>
-                                    <Button Style="{StaticResource RoundedButtonStyle}" Click="OnFind" Height="25" Padding="5,1" Content="搜索" ToolTip="Ctrl+F"/>
-                                    <ui:ToggleSwitch Height="24" Margin="0,0,8,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="HEX" FocusVisualStyle="{x:Null}" IsChecked="{Binding ReceiveAsHex}" ToolTip="HEX 显示：仅切换通信记录显示，不影响发送格式" />
-                                    <ui:ToggleSwitch Height="24" Margin="0,0,8,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="暂停显示" FocusVisualStyle="{x:Null}" IsChecked="{Binding IsPaused}" ToolTip="暂停把新通信记录加入终端显示；连接和接收计数继续运行" />
-                                    <ui:ToggleSwitch Height="24" Margin="0,0,6,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="自动滚动" FocusVisualStyle="{x:Null}" IsChecked="{Binding AutoScroll}" ToolTip="显示新记录时自动滚动到底部，不影响数据接收" />
-                                    <ui:ToggleSwitch Height="24" Margin="0,0,6,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="记录" FocusVisualStyle="{x:Null}" IsChecked="{Binding CaptureCommunication}" ToolTip="已连接时立即记录新数据，未连接时从下次连接开始，不补写历史" />
-                                    <Button Style="{StaticResource CompactIconButtonStyle}"
-                                            ToolTip="清空显示"
-                                            Command="{Binding ClearTerminalCommand}">
-                                        <ui:SymbolIcon Symbol="Delete20" Width="14" Height="14" />
-                                    </Button>
-                                    <Button x:Name="TerminalMoreButton"
-                                            Style="{StaticResource CompactIconButtonStyle}"
-                                            ToolTip="更多终端操作"
-                                            Click="OnOpenTerminalMoreMenuClick">
-                                        <Button.ContextMenu>
-                                            <ContextMenu x:Name="TerminalMoreMenu"
-                                                         DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                                <MenuItem Header="实际发送预览" Click="OnPreviewPayload"/>
-                                                <MenuItem Header="运行指令序列" Click="OnSequence"/>
-                                                <MenuItem Header="按原速回放已打开的捕获" Command="{Binding ReplayCommand}"/>
-                                                <MenuItem Header="ANSI 自动应答" IsCheckable="True" IsChecked="{Binding AnsiResponses,Mode=TwoWay}"/>
-                                                <MenuItem Header="设置高亮词" Click="OnHighlight"/>
-                                                <MenuItem Header="串口高级参数" Click="OnSerialOptions"/>
-                                                <MenuItem Header="发送区展开 / 精简" Click="OnCompactSend"/>
-                                                <Separator/>
-                                                <MenuItem Header="保存连续文本 TXT" Click="OnSaveTerminalPlainTextClick">
-                                                    <MenuItem.Icon>
-                                                        <ui:SymbolIcon Symbol="Save20" />
-                                                    </MenuItem.Icon>
-                                                </MenuItem>
-                                                <MenuItem Header="导出表格 CSV" Click="OnExportTerminalTableCsvClick">
-                                                    <MenuItem.Icon>
-                                                        <ui:SymbolIcon Symbol="DocumentTable20" />
-                                                    </MenuItem.Icon>
-                                                </MenuItem>
-                                            </ContextMenu>
-                                        </Button.ContextMenu>
-                                        <ui:SymbolIcon Symbol="MoreHorizontal20" Width="14" Height="14" />
-                                    </Button>
-                                    <Button Height="25" Padding="5,1" Style="{StaticResource RoundedButtonStyle}" Content="预览" Click="OnPreviewPayload"/>
-                                    <Button Height="25" Padding="5,1" Style="{StaticResource RoundedButtonStyle}" Content="折叠" x:Name="CompactButton" Click="OnCompactSend"/>
-                                    <TextBlock VerticalAlignment="Center" Text="{Binding MatchStatus}" Margin="6,0"/>
-                                </WrapPanel>
-                                <Border x:Name="TerminalSearchBorder" Visibility="Collapsed"
-                                        Grid.Column="0"
-                                        Width="170"
-                                        Height="30"
-                                        MinHeight="28"
-                                        HorizontalAlignment="Left"
-                                        Background="{DynamicResource PanelBackgroundBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="6">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource MutedTextBrush}" />
-                                                </Trigger>
-                                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="34" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="26" />
-                                        </Grid.ColumnDefinitions>
-                                        <ui:SymbolIcon x:Name="TerminalSearchIcon"
-                                                       Grid.Column="0"
-                                                       Width="16"
-                                                       Height="16"
-                                                       HorizontalAlignment="Center"
+                            <Border Grid.Row="0"
+                                    Margin="0,2,0,5"
+                                    Padding="6,4"
+                                    Background="{DynamicResource SubtleToolbarBackgroundBrush}"
+                                    BorderBrush="{DynamicResource DividerBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="5">
+                                <Grid x:Name="TerminalToolbarGrid" MinHeight="28">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border x:Name="TerminalSearchBorder" Visibility="Collapsed"
+                                            Grid.Column="0"
+                                            Width="282"
+                                            Margin="0,0,6,0"
+                                            Height="{StaticResource ToolHeight}"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource InputSurfaceBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="5">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource MutedTextBrush}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="26" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:SymbolIcon x:Name="TerminalSearchIcon"
+                                                           Grid.Column="0"
+                                                           Width="13"
+                                                           Height="13"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Symbol="Search20"
+                                                           Foreground="{DynamicResource MutedTextBrush}"
+                                                           IsHitTestVisible="False" />
+                                            <TextBlock Grid.Column="1"
                                                        VerticalAlignment="Center"
-                                                       Symbol="Search20"
-                                                       IsHitTestVisible="False" />
-                                        <TextBox x:Name="TerminalSearchTextBox" PreviewKeyDown="OnSearchKey"
-                                                 Grid.Column="1"
-                                                 Style="{StaticResource CompactTextBoxStyle}"
-                                                 Height="28"
-                                                 MinHeight="0"
-                                                 Padding="4,1,7,1"
-                                                 FontSize="13"
-                                                 Background="Transparent"
-                                                 BorderThickness="0"
-                                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                                 ToolTip="输入关键词筛选，Enter / Shift+Enter 定位，Esc 关闭" />
-                                        <Button Grid.Column="2"
-                                                Width="24"
-                                                Height="24"
-                                                MinWidth="0"
-                                                MinHeight="0"
-                                                Margin="0,1,2,1"
-                                                Padding="0"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                Foreground="{DynamicResource MutedTextBrush}"
-                                                ToolTip="清除终端搜索"
-                                                Click="OnClearTerminalSearchClick">
-                                            <ui:SymbolIcon Symbol="Dismiss20" Width="13" Height="13" />
+                                                       Margin="2,0,4,0"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       Opacity="0.7"
+                                                       Text="搜索终端..."
+                                                       IsHitTestVisible="False">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Text, ElementName=TerminalSearchTextBox}" Value="">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBox x:Name="TerminalSearchTextBox" PreviewKeyDown="OnSearchKey"
+                                                     Grid.Column="1"
+                                                     Style="{StaticResource CompactTextBoxStyle}"
+                                                     Height="24"
+                                                     MinHeight="0"
+                                                     Padding="2,1,4,1"
+                                                     FontSize="12"
+                                                     Background="Transparent"
+                                                     BorderThickness="0"
+                                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="输入关键词筛选，Enter / F3 下一个，Shift+Enter 上一个，Esc 关闭" />
+                                            <TextBlock x:Name="TerminalSearchPositionText"
+                                                       Grid.Column="2"
+                                                       VerticalAlignment="Center"
+                                                       Margin="2,0,4,0"
+                                                       FontFamily="Cascadia Mono, Consolas"
+                                                       FontSize="10"
+                                                       Foreground="{DynamicResource MutedTextBrush}" />
+                                            <ToggleButton Grid.Column="3"
+                                                          Width="22"
+                                                          Height="20"
+                                                          Margin="0,0,2,0"
+                                                          Padding="0"
+                                                          FocusVisualStyle="{x:Null}"
+                                                          IsChecked="{Binding SearchCaseSensitive}"
+                                                          ToolTip="区分大小写">
+                                                <ToggleButton.Style>
+                                                    <Style TargetType="ToggleButton">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Setter Property="BorderBrush" Value="Transparent" />
+                                                        <Setter Property="BorderThickness" Value="1" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="ToggleButton">
+                                                                    <Border x:Name="CaseBorder"
+                                                                            Background="{TemplateBinding Background}"
+                                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                                            CornerRadius="3">
+                                                                        <TextBlock HorizontalAlignment="Center"
+                                                                                   VerticalAlignment="Center"
+                                                                                   FontFamily="Cascadia Mono, Consolas"
+                                                                                   FontSize="10"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Foreground="{TemplateBinding Foreground}"
+                                                                                   Text="Aa" />
+                                                                    </Border>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                            <Setter TargetName="CaseBorder" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                                                        </Trigger>
+                                                                        <Trigger Property="IsChecked" Value="True">
+                                                                            <Setter TargetName="CaseBorder" Property="Background" Value="{DynamicResource ChipCheckedBackgroundBrush}" />
+                                                                            <Setter TargetName="CaseBorder" Property="BorderBrush" Value="{DynamicResource ChipCheckedBorderBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource ChipCheckedForegroundBrush}" />
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                    </Style>
+                                                </ToggleButton.Style>
+                                            </ToggleButton>
+                                            <Button Grid.Column="4"
+                                                    Width="20"
+                                                    Height="20"
+                                                    MinWidth="0"
+                                                    MinHeight="0"
+                                                    Padding="0"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Foreground="{DynamicResource MutedTextBrush}"
+                                                    ToolTip="上一个匹配 (Shift+F3)"
+                                                    Click="OnSearchPreviousClick">
+                                                <ui:SymbolIcon Symbol="ChevronUp20" Width="12" Height="12" />
+                                            </Button>
+                                            <Button Grid.Column="5"
+                                                    Width="20"
+                                                    Height="20"
+                                                    MinWidth="0"
+                                                    MinHeight="0"
+                                                    Padding="0"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Foreground="{DynamicResource MutedTextBrush}"
+                                                    ToolTip="下一个匹配 (F3)"
+                                                    Click="OnSearchNextClick">
+                                                <ui:SymbolIcon Symbol="ChevronDown20" Width="12" Height="12" />
+                                            </Button>
+                                            <Button Grid.Column="6"
+                                                    Width="22"
+                                                    Height="22"
+                                                    MinWidth="0"
+                                                    MinHeight="0"
+                                                    Margin="0,0,2,0"
+                                                    Padding="0"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Foreground="{DynamicResource MutedTextBrush}"
+                                                    ToolTip="清除终端搜索 (Esc)"
+                                                    Click="OnClearTerminalSearchClick">
+                                                <ui:SymbolIcon Symbol="Dismiss20" Width="12" Height="12" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <WrapPanel x:Name="TerminalToolsPanel" TextElement.FontWeight="Normal"
+                                               Grid.Column="1"
+                                               Margin="0"
+                                               VerticalAlignment="Center">
+                                        <ComboBox Width="96" Style="{StaticResource ConnectionComboBoxStyle}" SelectedIndex="{Binding SelectedIndex, ElementName=TerminalDisplayTabs, Mode=TwoWay}">
+                                            <ComboBoxItem Content="连续文本"/><ComboBoxItem Content="表格"/><ComboBoxItem Content="ANSI 终端"/>
+                                        </ComboBox>
+                                        <ComboBox Width="68" Margin="4,0,4,0" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding Directions}" SelectedItem="{Binding DirectionFilter}"/>
+                                        <Button Style="{StaticResource ToolButtonStyle}" Margin="2,0,2,0" Click="OnFind" ToolTip="搜索 (Ctrl+F)">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ui:SymbolIcon Symbol="Search20" Width="13" Height="13" Margin="0,0,4,0" FontSize="13" />
+                                                <TextBlock Text="搜索" />
+                                            </StackPanel>
                                         </Button>
-                                    </Grid>
-                                </Border>
-                            </Grid>
+                                        <Border Style="{StaticResource ToolbarDividerStyle}" />
+                                        <ToggleButton Style="{StaticResource ToolbarToggleChipStyle}" Content="HEX" IsChecked="{Binding ReceiveAsHex}" ToolTip="HEX 显示 (Ctrl+H)：仅切换通信记录显示，不影响发送格式" />
+                                        <ToggleButton Style="{StaticResource ToolbarToggleChipStyle}" Content="暂停显示" IsChecked="{Binding IsPaused}" ToolTip="暂停显示 (Ctrl+P)：暂停新通信记录加入终端显示，接收计数继续" />
+                                        <ToggleButton Style="{StaticResource ToolbarToggleChipStyle}" Content="自动滚动" IsChecked="{Binding AutoScroll}" ToolTip="显示新记录时自动滚动到底部，不影响数据接收" />
+                                        <ToggleButton Style="{StaticResource ToolbarToggleChipStyle}" Margin="0" Content="记录" IsChecked="{Binding CaptureCommunication}" ToolTip="已连接时立即记录新数据，未连接时从下次连接开始，不补写历史" />
+                                        <Border Style="{StaticResource ToolbarDividerStyle}" />
+                                        <Button Style="{StaticResource CompactIconButtonStyle}"
+                                                ToolTip="清空显示 (Ctrl+L)"
+                                                Command="{Binding ClearTerminalCommand}">
+                                            <ui:SymbolIcon Symbol="Delete20" Width="14" Height="14" />
+                                        </Button>
+                                        <Button x:Name="TerminalMoreButton"
+                                                Style="{StaticResource CompactIconButtonStyle}"
+                                                ToolTip="更多终端操作"
+                                                Click="OnOpenTerminalMoreMenuClick">
+                                            <Button.ContextMenu>
+                                                <ContextMenu x:Name="TerminalMoreMenu"
+                                                             DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                    <MenuItem Header="实际发送预览" Click="OnPreviewPayload"/>
+                                                    <MenuItem Header="运行指令序列" Click="OnSequence"/>
+                                                    <MenuItem Header="按原速回放已打开的捕获" Command="{Binding ReplayCommand}"/>
+                                                    <MenuItem Header="ANSI 自动应答" IsCheckable="True" IsChecked="{Binding AnsiResponses,Mode=TwoWay}"/>
+                                                    <MenuItem Header="设置高亮词" Click="OnHighlight"/>
+                                                    <MenuItem Header="串口高级参数" Click="OnSerialOptions"/>
+                                                    <MenuItem Header="发送区展开 / 精简" Click="OnCompactSend"/>
+                                                    <Separator/>
+                                                    <MenuItem Header="保存连续文本 TXT" Click="OnSaveTerminalPlainTextClick">
+                                                        <MenuItem.Icon>
+                                                            <ui:SymbolIcon Symbol="Save20" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="导出表格 CSV" Click="OnExportTerminalTableCsvClick">
+                                                        <MenuItem.Icon>
+                                                            <ui:SymbolIcon Symbol="DocumentTable20" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                            <ui:SymbolIcon Symbol="MoreHorizontal20" Width="14" Height="14" />
+                                        </Button>
+                                        <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" FontSize="11" Text="{Binding MatchStatus}" Margin="6,0"/>
+                                    </WrapPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Style="{StaticResource ToolbarDividerStyle}" Margin="6,0,6,0" />
+                                        <Button Style="{StaticResource ToolButtonStyle}" Click="OnPreviewPayload" ToolTip="预览实际发送字节内容">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ui:SymbolIcon Symbol="Eye20" Width="13" Height="13" Margin="0,0,4,0" FontSize="13" />
+                                                <TextBlock Text="预览" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="CompactButton" Style="{StaticResource ToolButtonStyle}" Margin="2,0,0,0" Click="OnCompactSend" ToolTip="折叠或展开上方发送选项栏">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ui:SymbolIcon x:Name="CompactButtonIcon" Symbol="ChevronDown20" Width="13" Height="13" Margin="0,0,4,0" FontSize="13" />
+                                                <TextBlock x:Name="CompactButtonText" Text="折叠" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
 
                             <Button x:Name="TerminalNewMessageBadge"
                                     Grid.Row="1"
@@ -951,10 +1263,19 @@
                                                 BorderThickness="1"
                                                 CornerRadius="5">
                                             <RichTextBox x:Name="TerminalPlainTextBox" ToolTip="连续文本显示最近内容，完整记录可在表格中查看" IsVisibleChanged="OnPlainVisibility"
-                                                         Style="{StaticResource TerminalPlainTextBoxStyle}"
+                                                         IsInactiveSelectionHighlightEnabled="True"
                                                          FontSize="{Binding TerminalFontSize}"
                                                          ScrollViewer.ScrollChanged="OnTerminalTextScrollChanged"
                                                          SelectionChanged="OnTerminalPlainTextSelectionChanged">
+                                                <RichTextBox.Style>
+                                                    <Style TargetType="RichTextBox" BasedOn="{StaticResource TerminalPlainTextBoxStyle}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding VisibleRecords.Count}" Value="0">
+                                                                <Setter Property="IsReadOnlyCaretVisible" Value="False" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </RichTextBox.Style>
                                                 <RichTextBox.Document>
                                                     <FlowDocument PagePadding="0">
                                                         <Paragraph Margin="0" />
@@ -986,12 +1307,7 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <TextBlock HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"
-                                                           FontSize="11"
-                                                           FontWeight="Normal"
-                                                           Foreground="{DynamicResource MutedTextBrush}"
-                                                           Text="暂无通信数据" />
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource EmptyTerminalTemplate}" />
                                         </Border>
                                     </Grid>
                                 </TabItem>
@@ -1178,14 +1494,7 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <TextBlock Margin="0"
-                                                            HorizontalAlignment="Center"
-                                                            FontSize="11"
-                                                           FontWeight="Normal"
-                                                           Foreground="{DynamicResource MutedTextBrush}"
-                                                           Text="暂无通信数据" />
-                                            </StackPanel>
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource EmptyTerminalTemplate}" />
                                         </Border>
                                     </Grid>
                                 </TabItem>
@@ -1245,113 +1554,169 @@
                             </GridSplitter>
 
                             <Border Grid.Row="3"
-                                    Padding="6"
+                                    Padding="7"
                                     Background="{DynamicResource PanelBackgroundBrush}"
                                     BorderBrush="{DynamicResource DividerBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="4"
+                                    CornerRadius="5"
                                     TextElement.FontWeight="Normal">
                                 <Grid x:Name="SendGrid">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="78" />
-                                        <ColumnDefinition Width="72" />
-                                        <ColumnDefinition Width="86" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Style="{StaticResource SendOptionLabelStyle}" Text="编码" />
-                                    <TextBlock Grid.Column="1" Style="{StaticResource SendOptionLabelStyle}" Text="换行符" />
-                                    <TextBlock Grid.Column="2" Style="{StaticResource SendOptionLabelStyle}" Text="校验" />
-                                    <ComboBox Grid.Row="1" Grid.Column="0" Height="24" Margin="0,0,4,4" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding EncodingNames}" SelectedItem="{Binding SelectedEncodingName}" />
-                                    <ComboBox Grid.Row="1" Grid.Column="1" Height="24" Margin="0,0,4,4" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding LineEndings}" SelectedItem="{Binding SelectedLineEnding}" />
-                                    <ComboBox Grid.Row="1" Grid.Column="2" Height="24" Margin="0,0,4,4" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding ChecksumKinds}" SelectedItem="{Binding SelectedSendChecksum}" />
-                                    <WrapPanel Grid.Row="1" Grid.Column="3" Margin="0,0,4,4" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <ui:ToggleSwitch Height="24"
-                                                         Margin="0,0,8,3"
-                                                         FontSize="10"
-                                                         FontWeight="Normal"
-                                                         Foreground="{DynamicResource ButtonForegroundBrush}"
-                                                         Content="HEX 发送"
-                                                         IsChecked="{Binding SendAsHex}"
-                                                         ToolTip="开启后按十六进制字节解析发送框内容" />
-                                        <ui:ToggleSwitch Height="24"
-                                                         Margin="0,0,4,3"
-                                                         FontSize="10"
-                                                         FontWeight="Normal"
-                                                         Foreground="{DynamicResource ButtonForegroundBrush}"
-                                                         Content="循环发送"
-                                                         FocusVisualStyle="{x:Null}"
-                                                         IsChecked="{Binding SendRepeatEnabled, Mode=TwoWay}"
-                                                         ToolTip="启用循环发送；已连接且发送框非空时开始按间隔发送" />
-                                        <TextBox Width="50"
-                                                 Height="24"
-                                                 Margin="0,0,2,3"
-                                                 Style="{StaticResource ConnectionTextBoxStyle}"
-                                                 FontSize="10"
-                                                 HorizontalContentAlignment="Center"
-                                                 Text="{Binding SendRepeatIntervalMs}"
-                                                 ToolTip="循环发送间隔，单位 ms" />
-                                        <TextBlock Margin="0,0,7,3"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="10"
-                                                   FontWeight="Normal"
-                                                   Foreground="{DynamicResource ButtonForegroundBrush}"
-                                                   Text="ms" />
-                                         <StackPanel Margin="0,0,0,3" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <StackPanel.Style>
-                                                <Style TargetType="StackPanel">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding SelectedTransportOption.Kind}" Value="Serial">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </StackPanel.Style>
-                                            <TextBlock Margin="0,0,3,0"
-                                                       VerticalAlignment="Center"
-                                                       FontSize="10"
-                                                       FontWeight="Normal"
-                                                       Foreground="{DynamicResource ButtonForegroundBrush}"
-                                                       Text="收包超时" />
-                                            <TextBox Width="38"
-                                                     Height="24"
-                                                     Style="{StaticResource ConnectionTextBoxStyle}"
-                                                     FontSize="10"
-                                                     HorizontalContentAlignment="Center"
-                                                     Text="{Binding ReceiveTimeoutMs}"
-                                                     ToolTip="仅串口有效；不同底层读取在此间隔内合并为一条记录" />
-                                            <TextBlock Margin="2,0,0,0"
-                                                       VerticalAlignment="Center"
-                                                       FontSize="10"
-                                                       FontWeight="Normal"
-                                                       Foreground="{DynamicResource ButtonForegroundBrush}"
-                                                       Text="ms" />
-                                        </StackPanel>
-                                    </WrapPanel>
-                                    <Button Grid.Row="1"
-                                            Grid.Column="4"
-                                            MinWidth="86"
-                                            Height="26"
-                                            Margin="6,0,0,4"
-                                            HorizontalAlignment="Right"
-                                            Style="{StaticResource RoundedButtonStyle}"
-                                            ToolTip="选择并发送文件"
-                                            Click="OnSendFileClick">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ui:SymbolIcon Symbol="DocumentArrowUp20" Width="16" Height="16" Margin="0,0,5,0" />
-                                            <TextBlock Text="发送文件" />
-                                        </StackPanel>
-                                    </Button>
+                                    <Border Grid.Row="0"
+                                            Grid.Column="0"
+                                            Grid.ColumnSpan="2"
+                                            Margin="0,0,0,6"
+                                            Padding="0,0,0,5"
+                                            BorderBrush="{DynamicResource DividerBrush}"
+                                            BorderThickness="0,0,0,1">
+                                        <DockPanel LastChildFill="True">
+                                            <StackPanel DockPanel.Dock="Right"
+                                                        Orientation="Horizontal"
+                                                        VerticalAlignment="Top"
+                                                        Margin="8,0,0,0">
+                                                <Border Padding="7,2"
+                                                        Height="{StaticResource ToolHeight}"
+                                                        Margin="0,0,4,0"
+                                                        VerticalAlignment="Center"
+                                                        Background="{DynamicResource StatusBadgeBackgroundBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="5"
+                                                        ToolTip="{Binding SendValidationToolTip}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="BorderBrush" Value="Transparent" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasSendValidationError}" Value="True">
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               FontFamily="Cascadia Mono, Consolas"
+                                                               FontSize="10"
+                                                               Text="{Binding SendValidationSummary}">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasSendValidationError}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                                <Button Style="{StaticResource CompactIconButtonStyle}"
+                                                        Margin="0,0,3,0"
+                                                        ToolTip="发送历史记录"
+                                                        Click="OnOpenSendHistoryClick">
+                                                    <ui:SymbolIcon Symbol="History20" Width="13" Height="13" />
+                                                </Button>
+                                                <Button Style="{StaticResource CompactIconButtonStyle}"
+                                                        Margin="0,0,6,0"
+                                                        ToolTip="清空发送框"
+                                                        Command="{Binding ClearSendTextCommand}">
+                                                    <ui:SymbolIcon Symbol="Dismiss20" Width="12" Height="12" />
+                                                </Button>
+                                                <Button MinWidth="86"
+                                                        Height="{StaticResource ToolHeight}"
+                                                        Style="{StaticResource RoundedButtonStyle}"
+                                                        ToolTip="选择并发送文件"
+                                                        Click="OnSendFileClick">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon Symbol="DocumentArrowUp20" Width="15" Height="15" Margin="0,0,5,0" />
+                                                        <TextBlock Text="发送文件" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                            <WrapPanel x:Name="SendOptions"
+                                                       SizeChanged="OnSendOptionsSizeChanged"
+                                                       VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,2">
+                                                    <TextBlock VerticalAlignment="Center" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,4,0" Text="编码" />
+                                                    <ComboBox Width="72" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding EncodingNames}" SelectedItem="{Binding SelectedEncodingName}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,2">
+                                                    <TextBlock VerticalAlignment="Center" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,4,0" Text="换行" />
+                                                    <ComboBox Width="68" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding LineEndings}" SelectedItem="{Binding SelectedLineEnding}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,2">
+                                                    <TextBlock VerticalAlignment="Center" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,4,0" Text="校验" />
+                                                    <ComboBox Width="82" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding ChecksumKinds}" SelectedItem="{Binding SelectedSendChecksum}" />
+                                                </StackPanel>
+                                                <Border Style="{StaticResource ToolbarDividerStyle}" Margin="2,0,6,2" />
+                                                <ToggleButton Style="{StaticResource CompactToggleChipStyle}"
+                                                              Margin="0,0,6,2"
+                                                              Content="HEX 发送"
+                                                              IsChecked="{Binding SendAsHex}"
+                                                              ToolTip="开启后按十六进制字节解析发送框内容" />
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,2">
+                                                    <ToggleButton Style="{StaticResource CompactToggleChipStyle}"
+                                                                  Margin="0,0,4,0"
+                                                                  Content="循环发送"
+                                                                  IsChecked="{Binding SendRepeatEnabled, Mode=TwoWay}"
+                                                                  ToolTip="启用循环发送；已连接且发送框非空时开始按间隔发送" />
+                                                    <TextBox Width="48"
+                                                             Height="{StaticResource ToolHeight}"
+                                                             Margin="0,0,3,0"
+                                                             Style="{StaticResource ConnectionTextBoxStyle}"
+                                                             FontSize="10"
+                                                             HorizontalContentAlignment="Center"
+                                                             Text="{Binding SendRepeatIntervalMs}"
+                                                             ToolTip="循环发送间隔，单位 ms" />
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               FontSize="10"
+                                                               FontWeight="Normal"
+                                                               Foreground="{DynamicResource MutedTextBrush}"
+                                                               Text="ms" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,2">
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding SelectedTransportOption.Kind}" Value="Serial">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+                                                    <Border Style="{StaticResource ToolbarDividerStyle}" Margin="4,0,6,0" />
+                                                    <TextBlock Margin="0,0,4,0"
+                                                               VerticalAlignment="Center"
+                                                               FontSize="10"
+                                                               FontWeight="Normal"
+                                                               Foreground="{DynamicResource MutedTextBrush}"
+                                                               Text="收包超时" />
+                                                    <TextBox Width="38"
+                                                             Style="{StaticResource ConnectionTextBoxStyle}"
+                                                             FontSize="10"
+                                                             HorizontalContentAlignment="Center"
+                                                             Text="{Binding ReceiveTimeoutMs}"
+                                                             ToolTip="仅串口有效；不同底层读取在此间隔内合并为一条记录" />
+                                                    <TextBlock Margin="3,0,0,0"
+                                                               VerticalAlignment="Center"
+                                                               FontSize="10"
+                                                               FontWeight="Normal"
+                                                               Foreground="{DynamicResource MutedTextBrush}"
+                                                               Text="ms" />
+                                                </StackPanel>
+                                            </WrapPanel>
+                                        </DockPanel>
+                                    </Border>
                                     <TextBox x:Name="SendTextBox" PreviewKeyDown="OnSendKey" ToolTip="↑ ↓ 历史，Ctrl+Enter 发送"
-                                             Grid.Row="2"
+                                             Grid.Row="1"
                                              Grid.Column="0"
-                                             Grid.ColumnSpan="4"
                                              MinHeight="26"
                                              Padding="7,5"
                                              AcceptsReturn="True"
@@ -1360,12 +1725,27 @@
                                              HorizontalScrollBarVisibility="Disabled"
                                              VerticalScrollBarVisibility="Auto"
                                              ScrollViewer.CanContentScroll="False"
-                                             Style="{StaticResource CompactTextBoxStyle}"
                                              PreviewMouseWheel="OnSendTextPreviewMouseWheel"
-                                             Text="{Binding SendText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Button Grid.Row="2" Grid.Column="4" Height="28" Margin="6,0,0,0" VerticalAlignment="Bottom" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SendCommand}">
+                                             Text="{Binding SendText, UpdateSourceTrigger=PropertyChanged}">
+                                        <TextBox.Style>
+                                            <Style TargetType="TextBox" BasedOn="{StaticResource CompactTextBoxStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasSendValidationError}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBox.Style>
+                                    </TextBox>
+                                    <Button Grid.Row="1"
+                                            Grid.Column="1"
+                                            MinWidth="86"
+                                            Margin="8,0,0,0"
+                                            VerticalAlignment="Stretch"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding SendCommand}">
                                         <StackPanel Orientation="Horizontal">
-                                            <ui:SymbolIcon Width="14" Height="14" Margin="0,0,3,0" Symbol="Send20" />
+                                            <ui:SymbolIcon Width="14" Height="14" Margin="0,0,4,0" Symbol="Send20" />
                                             <TextBlock Text="发送" />
                                         </StackPanel>
                                     </Button>
@@ -1380,82 +1760,91 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Grid Margin="0,0,0,7">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <WrapPanel x:Name="FrameOptions" VerticalAlignment="Top">
-                                    <StackPanel Width="86" Margin="0,0,4,0">
-                                        <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="方式" />
-                                        <ComboBox Height="24"
-                                                  MinHeight="24"
-                                                  Padding="5,3"
-                                                  FontSize="10"
-                                                  Style="{StaticResource ConnectionComboBoxStyle}"
-                                                  ItemsSource="{Binding FramingModes}"
-                                                  DisplayMemberPath="Name"
-                                                  SelectedValuePath="Mode"
-                                                  SelectedValue="{Binding SelectedFramingMode, UpdateSourceTrigger=PropertyChanged}"
-                                                  ToolTip="{Binding SelectedFramingModeDescription}" />
-                                    </StackPanel>
-                                    <StackPanel Tag="Delimiter" Width="72" Margin="0,0,4,0">
-                                        <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="分隔符 HEX" />
-                                        <TextBox Height="24"
-                                                 Style="{StaticResource ConnectionTextBoxStyle}"
-                                                 Text="{Binding DelimiterHex}"
-                                                 ToolTip="按十六进制输入结束标志，字节用空格分隔，例如 0D 0A；按行和分隔符模式使用。" />
-                                    </StackPanel>
-                                    <StackPanel Tag="FixedLength" Width="65" Margin="0,0,4,0">
-                                        <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="固定长度" />
-                                        <TextBox Height="24"
-                                                 Style="{StaticResource ConnectionTextBoxStyle}"
-                                                 Text="{Binding FixedFrameLength}"
-                                                 ToolTip="每 N 个字节组成一帧，例如填写 8；仅固定长度模式使用。" />
-                                    </StackPanel>
-                                    <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
-                                        <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度偏移" />
-                                        <TextBox Height="24"
-                                                 Style="{StaticResource ConnectionTextBoxStyle}"
-                                                 Text="{Binding LengthFieldOffset}"
-                                                 ToolTip="长度字段从帧头第几个字节开始，0 表示首字节；仅长度字段模式使用。" />
-                                    </StackPanel>
-                                    <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
-                                        <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度宽度" />
-                                        <TextBox Height="24"
-                                                 Style="{StaticResource ConnectionTextBoxStyle}"
-                                                 Text="{Binding LengthFieldSize}"
-                                                 ToolTip="长度字段占用的字节数，范围 1-4；仅长度字段模式使用。" />
-                                    </StackPanel>
-                                    <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
-                                        <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度修正" />
-                                        <TextBox Height="24"
-                                                 Style="{StaticResource ConnectionTextBoxStyle}"
-                                                 Text="{Binding LengthAdjustment}"
-                                                 ToolTip="在长度字段计算结果上增加或减少的字节数；仅长度字段模式使用。" />
-                                    </StackPanel>
-                                    <StackPanel Tag="IdleGap" Width="68" Margin="0,0,4,0">
-                                        <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="空闲间隔" />
-                                        <TextBox Height="24"
-                                                 Style="{StaticResource ConnectionTextBoxStyle}"
-                                                 Text="{Binding IdleGapMs}"
-                                                 ToolTip="两次接收间隔超过该值就结束上一帧，例如 20；仅空闲间隔模式使用。" />
-                                    </StackPanel>
-                                    <Button Width="72"
-                                            Height="24"
-                                            MinHeight="24"
-                                            Margin="0,16,0,0"
-                                            Padding="9,2"
-                                            FontSize="10"
-                                            Command="{Binding ApplyFramingOptionsCommand}">应用分帧</Button>
-                                </WrapPanel>
-                                <TextBlock Grid.Row="1"
-                                           Margin="2,3,0,0"
-                                           FontSize="11"
-                                           Foreground="{DynamicResource MutedTextBrush}"
-                                           Text="{Binding SelectedFramingModeDescription}"
-                                           TextWrapping="Wrap" />
-                            </Grid>
+                            <Border Margin="0,2,0,7"
+                                    Padding="8,5"
+                                    Background="{DynamicResource SubtleToolbarBackgroundBrush}"
+                                    BorderBrush="{DynamicResource DividerBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="5">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <WrapPanel x:Name="FrameOptions" VerticalAlignment="Top">
+                                        <StackPanel Width="86" Margin="0,0,4,0">
+                                            <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="方式" />
+                                            <ComboBox Height="{StaticResource ToolHeight}"
+                                                      MinHeight="{StaticResource ToolHeight}"
+                                                      Padding="5,3"
+                                                      FontSize="10"
+                                                      Style="{StaticResource ConnectionComboBoxStyle}"
+                                                      ItemsSource="{Binding FramingModes}"
+                                                      DisplayMemberPath="Name"
+                                                      SelectedValuePath="Mode"
+                                                      SelectedValue="{Binding SelectedFramingMode, UpdateSourceTrigger=PropertyChanged}"
+                                                      ToolTip="{Binding SelectedFramingModeDescription}" />
+                                        </StackPanel>
+                                        <StackPanel Tag="Delimiter" Width="72" Margin="0,0,4,0">
+                                            <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="分隔符 HEX" />
+                                            <TextBox
+                                                     Style="{StaticResource ConnectionTextBoxStyle}"
+                                                     Text="{Binding DelimiterHex}"
+                                                     ToolTip="按十六进制输入结束标志，字节用空格分隔，例如 0D 0A；按行和分隔符模式使用。" />
+                                        </StackPanel>
+                                        <StackPanel Tag="FixedLength" Width="65" Margin="0,0,4,0">
+                                            <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="固定长度" />
+                                            <TextBox
+                                                     Style="{StaticResource ConnectionTextBoxStyle}"
+                                                     Text="{Binding FixedFrameLength}"
+                                                     ToolTip="每 N 个字节组成一帧，例如填写 8；仅固定长度模式使用。" />
+                                        </StackPanel>
+                                        <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
+                                            <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度偏移" />
+                                            <TextBox
+                                                     Style="{StaticResource ConnectionTextBoxStyle}"
+                                                     Text="{Binding LengthFieldOffset}"
+                                                     ToolTip="长度字段从帧头第几个字节开始，0 表示首字节；仅长度字段模式使用。" />
+                                        </StackPanel>
+                                        <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
+                                            <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度宽度" />
+                                            <TextBox
+                                                     Style="{StaticResource ConnectionTextBoxStyle}"
+                                                     Text="{Binding LengthFieldSize}"
+                                                     ToolTip="长度字段占用的字节数，范围 1-4；仅长度字段模式使用。" />
+                                        </StackPanel>
+                                        <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
+                                            <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度修正" />
+                                            <TextBox
+                                                     Style="{StaticResource ConnectionTextBoxStyle}"
+                                                     Text="{Binding LengthAdjustment}"
+                                                     ToolTip="在长度字段计算结果上增加或减少的字节数；仅长度字段模式使用。" />
+                                        </StackPanel>
+                                        <StackPanel Tag="IdleGap" Width="68" Margin="0,0,4,0">
+                                            <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="空闲间隔" />
+                                            <TextBox
+                                                     Style="{StaticResource ConnectionTextBoxStyle}"
+                                                     Text="{Binding IdleGapMs}"
+                                                     ToolTip="两次接收间隔超过该值就结束上一帧，例如 20；仅空闲间隔模式使用。" />
+                                        </StackPanel>
+                                        <Border Style="{StaticResource ToolbarDividerStyle}" Height="20" Margin="4,15,8,0" VerticalAlignment="Top" />
+                                        <Button Width="74"
+                                                Height="{StaticResource ToolHeight}"
+                                                MinHeight="{StaticResource ToolHeight}"
+                                                Margin="0,15,0,0"
+                                                Padding="9,2"
+                                                FontSize="10"
+                                                Style="{StaticResource SecondaryAccentButtonStyle}"
+                                                Command="{Binding ApplyFramingOptionsCommand}">应用分帧</Button>
+                                    </WrapPanel>
+                                    <TextBlock Grid.Row="1"
+                                               Margin="2,4,0,0"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               Text="{Binding SelectedFramingModeDescription}"
+                                               TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
                             <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="1.55*" MinWidth="315" />
@@ -1547,25 +1936,98 @@
                                 <Grid Grid.Column="2" Margin="8,0,0,0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
                                     <TextBlock Style="{StaticResource SectionLabelStyle}"
-                                               Text="设备帧模板 JSON（单对象或数组；按 MatchOffset/MatchHex 匹配，空 Match 为兜底）"
+                                               Text="设备帧模板 JSON（单对象或数组；按 MatchOffset/MatchHex 匹配）"
                                                TextWrapping="Wrap"
                                                ToolTip="多个模板共用上方分帧方式，按数组顺序先匹配有 MatchHex 的模板；字段可用 LengthFromOffset 和 OffsetFromLengthOffset 表达长度前缀内容。" />
-                                    <TextBox Grid.Row="1"
+                                    <StackPanel Grid.Row="1" Margin="0,0,0,6" Orientation="Horizontal">
+                                        <Button x:Name="FramePresetButton"
+                                                Height="{StaticResource ToolHeight}"
+                                                MinHeight="{StaticResource ToolHeight}"
+                                                Margin="0,0,6,0"
+                                                Padding="8,2"
+                                                Click="OnOpenFramePresetMenuClick"
+                                                ToolTip="插入内置常用协议帧模板">
+                                            <Button.ContextMenu>
+                                                <ContextMenu x:Name="FramePresetMenu">
+                                                    <MenuItem Header="定长传感器帧（AA 55 + 温湿度 + CRC16）" Tag="fixed_sensor" Click="OnFramePresetClick" />
+                                                    <MenuItem Header="变长帧头包（7E + 长度字节 + 负载 + Add8）" Tag="length_prefixed" Click="OnFramePresetClick" />
+                                                    <MenuItem Header="CRLF 文本行帧（ASCII 行）" Tag="ascii_line" Click="OnFramePresetClick" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="预设模板" />
+                                                <ui:SymbolIcon Symbol="ChevronDown20" Width="11" Height="11" Margin="4,0,0,0" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Height="{StaticResource ToolHeight}"
+                                                MinHeight="{StaticResource ToolHeight}"
+                                                Padding="8,2"
+                                                Command="{Binding FormatFrameTemplateJsonCommand}"
+                                                ToolTip="校验并格式化缩进模板 JSON">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ui:SymbolIcon Symbol="Code20" Width="13" Height="13" Margin="0,0,4,0" />
+                                                <TextBlock Text="格式化" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                    <TextBox Grid.Row="2"
                                              AcceptsReturn="True"
                                              AcceptsTab="True"
+                                             Padding="7,5"
+                                             VerticalContentAlignment="Top"
                                              FontFamily="Cascadia Mono, Consolas"
                                              FontSize="12"
                                              HorizontalScrollBarVisibility="Auto"
                                              VerticalScrollBarVisibility="Auto"
+                                             Style="{StaticResource CompactTextBoxStyle}"
                                              Text="{Binding FrameTemplateJson, UpdateSourceTrigger=PropertyChanged}" />
-                                    <StackPanel Grid.Row="2" Margin="0,7,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+                                    <Border Grid.Row="3"
+                                            Margin="0,6,0,0"
+                                            Padding="8,4"
+                                            Background="{DynamicResource SubtleToolbarBackgroundBrush}"
+                                            BorderBrush="{DynamicResource DividerBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="{DynamicResource StatusConnectedDotBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasFrameTemplateError}" Value="True">
+                                                                <Setter Property="Fill" Value="{DynamicResource ErrorBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock FontSize="11"
+                                                       Text="{Binding FrameTemplateValidationMessage}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding FrameTemplateValidationMessage}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource ReceiveBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasFrameTemplateError}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel Grid.Row="4" Margin="0,7,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
                                         <Button Margin="0,0,5,0" Padding="9,5" Click="OnImportFrameTemplateClick">导入</Button>
                                         <Button Margin="0,0,5,0" Padding="9,5" Click="OnExportFrameTemplateClick">导出</Button>
-                                        <Button Padding="10,5" Command="{Binding ApplyFrameTemplateCommand}">校验并应用模板</Button>
+                                        <Button Padding="10,5" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplyFrameTemplateCommand}">校验并应用模板</Button>
                                     </StackPanel>
                                 </Grid>
                             </Grid>
@@ -1590,13 +2052,14 @@
                                         <ui:SymbolIcon Symbol="DocumentCsv20" />
                                     </Button>
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <ComboBox x:Name="ChartSpan" SelectedIndex="0" Width="108" Height="26" Style="{StaticResource ConnectionComboBoxStyle}" SelectionChanged="OnChartSpanChanged">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ComboBox x:Name="ChartSpan" SelectedIndex="0" Width="108" Margin="0,0,6,0" Style="{StaticResource ConnectionComboBoxStyle}" SelectionChanged="OnChartSpanChanged">
                                         <ComboBoxItem Content="最近 1 分钟"/><ComboBoxItem Content="最近 5 分钟"/><ComboBoxItem Content="最近 30 分钟"/><ComboBoxItem Content="最近 N 点"/>
                                     </ComboBox>
-                                    <TextBox x:Name="ChartCount" Text="1000" Width="65" Height="26" ToolTip="最近 N 点，最多 200000" TextChanged="OnChartSpanChanged" Style="{StaticResource CompactTextBoxStyle}"/>
-                                    <ui:ToggleSwitch Margin="0,0,8,0" Content="从文本提取数值" IsChecked="{Binding ChartAutoExtract}" />
-                                    <TextBox Width="165" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ChartValuePattern, UpdateSourceTrigger=PropertyChanged}" ToolTip="数值正则表达式" />
+                                    <TextBox x:Name="ChartCount" Text="1000" Width="65" MinHeight="0" Height="{StaticResource ToolHeight}" ToolTip="最近 N 点，最多 200000" TextChanged="OnChartSpanChanged" Style="{StaticResource CompactTextBoxStyle}"/>
+                                    <Border Style="{StaticResource ToolbarDividerStyle}" />
+                                    <ToggleButton Style="{StaticResource ToolbarToggleChipStyle}" Margin="0,0,6,0" Content="从文本提取数值" IsChecked="{Binding ChartAutoExtract}" />
+                                    <TextBox Width="165" MinHeight="0" Height="{StaticResource ToolHeight}" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ChartValuePattern, UpdateSourceTrigger=PropertyChanged}" ToolTip="数值正则表达式" />
                                 </StackPanel>
                             </DockPanel>
                             <Border Grid.Row="1" Background="{DynamicResource PanelBackgroundBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="4">
@@ -1606,280 +2069,15 @@
                     </TabItem>
 
                     <TabItem Header="BLE GATT" Visibility="{Binding IsBluetoothWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <DockPanel Margin="0,0,0,8" LastChildFill="True">
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Foreground="{DynamicResource MutedTextBrush}" Text="{Binding BleDevices.Count, StringFormat=发现 {0} 个 BLE GATT 设备}" />
-                                    <TextBlock Margin="0,3,12,0"
-                                               Foreground="{DynamicResource ErrorBrush}"
-                                               Text="{Binding BleDiscoveryNotice}"
-                                               TextWrapping="Wrap" />
-                                </StackPanel>
-                            </DockPanel>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.15*" />
-                                    <ColumnDefinition Width="5" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="1.05*" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="*" />
-                                    </Grid.RowDefinitions>
-                                    <ListBox ItemsSource="{Binding BleDevices}" SelectedItem="{Binding SelectedBleDevice}" DisplayMemberPath="DisplayName" />
-                                    <Button Grid.Row="1" Margin="0,7" Padding="10,5" HorizontalAlignment="Left" Command="{Binding BrowseGattCommand}">浏览所选设备 GATT</Button>
-                                    <TreeView Grid.Row="2" ItemsSource="{Binding GattServices}" SelectedItemChanged="OnGattTreeSelectedItemChanged">
-                                        <TreeView.Resources>
-                                            <HierarchicalDataTemplate DataType="{x:Type infra:BleGattServiceInfo}" ItemsSource="{Binding Characteristics}">
-                                                <TextBlock FontFamily="Cascadia Mono, Consolas" Text="{Binding DisplayName}" />
-                                            </HierarchicalDataTemplate>
-                                            <DataTemplate DataType="{x:Type infra:BleGattCharacteristicInfo}">
-                                                <TextBlock Margin="12,0,0,0" FontFamily="Cascadia Mono, Consolas" Text="{Binding DisplayName}" />
-                                            </DataTemplate>
-                                        </TreeView.Resources>
-                                    </TreeView>
-                                </Grid>
-                                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" />
-                                <StackPanel Grid.Column="2" Margin="12,4">
-                                    <TextBlock Style="{StaticResource SectionLabelStyle}" Text="服务 UUID" />
-                                    <TextBox Margin="0,0,0,10" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding BleServiceUuid, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Style="{StaticResource SectionLabelStyle}" Text="写特征值 UUID" />
-                                    <TextBox Margin="0,0,0,10" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding BleWriteUuid, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Style="{StaticResource SectionLabelStyle}" Text="读特征值 UUID" />
-                                    <DockPanel Margin="0,0,0,10">
-                                        <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,4" Command="{Binding ReadBleCommand}">读取</Button>
-                                        <TextBox Style="{StaticResource CompactTextBoxStyle}"
-                                                 ToolTip="仅点击“读取”时使用；留空会自动选择服务中支持 Read 的特征值。"
-                                                 Text="{Binding BleReadUuid, UpdateSourceTrigger=PropertyChanged}" />
-                                    </DockPanel>
-                                    <TextBlock Style="{StaticResource SectionLabelStyle}" Text="通知特征值 UUID" />
-                                    <TextBox Margin="0,0,0,10" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding BleNotifyUuid, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Margin="0,0,0,8"
-                                               Foreground="{DynamicResource MutedTextBrush}"
-                                               TextWrapping="Wrap"
-                                               Text="读 UUID 不是连接必填项；通知 UUID 用于设备主动上报，写 UUID 用于发送。留空时会按特征值属性自动选择。" />
-                                    <ui:ToggleSwitch Content="无响应写入" IsChecked="{Binding BleWriteWithoutResponse}" />
-                                </StackPanel>
-                            </Grid>
-                        </Grid>
+                        <views:BleGattWorkspaceView />
                     </TabItem>
 
                     <TabItem Header="TFTP 客户端" Visibility="{Binding IsTftpWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid Margin="4">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="70" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="55" />
-                                <ColumnDefinition Width="90" />
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,3,6,5" VerticalAlignment="Center" Text="服务器" />
-                            <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,5" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding TftpClient.Host, UpdateSourceTrigger=PropertyChanged}" ToolTip="TFTP 服务器的 IPv4 地址或主机名" />
-                            <TextBlock Grid.Row="0" Grid.Column="2" Margin="0,3,6,5" VerticalAlignment="Center" Text="端口" />
-                            <TextBox Grid.Row="0" Grid.Column="3" Margin="0,0,0,5" HorizontalContentAlignment="Center" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding TftpClient.Port}" />
-
-                            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,3,6,5" VerticalAlignment="Center" Text="本地文件" />
-                            <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,8,5" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding TftpClient.LocalFile, UpdateSourceTrigger=PropertyChanged}" ToolTip="上传时读取、下载时写入的本地路径" />
-                            <Button Grid.Row="1" Grid.Column="3" Margin="0,0,0,5" Style="{StaticResource RoundedButtonStyle}" Click="OnTftpBrowseLocalFileClick" ToolTip="选择本地文件">
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="FolderOpen20" Width="13" Height="13" Margin="0,0,4,0" />
-                                    <TextBlock Text="浏览" />
-                                </StackPanel>
-                            </Button>
-
-                            <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,3,6,5" VerticalAlignment="Center" Text="远程文件" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,5" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding TftpClient.RemoteFile, UpdateSourceTrigger=PropertyChanged}" ToolTip="TFTP 服务器上的文件名" />
-
-                            <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,3,6,5" VerticalAlignment="Center" Text="块大小" />
-                            <ComboBox Grid.Row="3" Grid.Column="1" Width="150" HorizontalAlignment="Left" Margin="0,0,8,5" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding TftpClient.BlockSizes}" SelectedItem="{Binding TftpClient.SelectedBlockSize}" DisplayMemberPath="Name" />
-                            <TextBlock Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Margin="0,3,0,5" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="支持块大小协商" />
-
-                            <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,2,0,8" Orientation="Horizontal">
-                                <Button Margin="0,0,6,0" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding TftpClient.GetCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="FolderOpen20" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock Text="下载" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Margin="0,0,6,0" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding TftpClient.PutCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="DocumentArrowUp20" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock Text="上传" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource RoundedButtonStyle}" Command="{Binding TftpClient.BreakCommand}" ToolTip="中止当前传输">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Delete20" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock Text="中止" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-
-                            <Grid Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,0,0,8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <DockPanel Grid.Row="0" Margin="0,0,0,4">
-                                    <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="{Binding TftpClient.ProgressText}" />
-                                    <TextBlock VerticalAlignment="Center" Text="传输进度" />
-                                </DockPanel>
-                                <ProgressBar Grid.Row="1" Height="14" Minimum="0" Maximum="100" Value="{Binding TftpClient.ProgressPercent}" IsIndeterminate="{Binding TftpClient.IsProgressIndeterminate}" />
-                                <Border Grid.Row="2" Margin="0,8,0,0" Background="{DynamicResource TerminalBackgroundBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="4">
-                                    <TextBox x:Name="TftpLogTextBox"
-                                             Text="{Binding TftpClient.LogText, Mode=OneWay}"
-                                             TextChanged="OnTftpLogTextChanged"
-                                             IsReadOnly="True"
-                                             AcceptsReturn="True"
-                                             BorderThickness="0"
-                                             Background="Transparent"
-                                             FontFamily="Cascadia Mono, Consolas"
-                                             FontSize="11"
-                                             Foreground="{DynamicResource TerminalTextBrush}"
-                                             Padding="8,6"
-                                             TextWrapping="NoWrap"
-                                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                             ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                        <TextBox.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem Header="复制" Command="{x:Static ApplicationCommands.Copy}" />
-                                                <MenuItem Header="全选" Command="{x:Static ApplicationCommands.SelectAll}" />
-                                            </ContextMenu>
-                                        </TextBox.ContextMenu>
-                                    </TextBox>
-                                </Border>
-                            </Grid>
-
-                            <DockPanel Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,0,0,2">
-                                <Button DockPanel.Dock="Right" Width="26" Height="24" Padding="0" Style="{StaticResource CompactIconButtonStyle}" Command="{Binding TftpClient.ClearLogCommand}" ToolTip="清空日志">
-                                    <ui:SymbolIcon Symbol="Delete20" Width="13" Height="13" />
-                                </Button>
-                                <TextBlock VerticalAlignment="Center" Text="{Binding TftpClient.StatusText}" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
-                        </Grid>
+                        <views:TftpWorkspaceView />
                     </TabItem>
 
                     <TabItem Header="PowerShell 终端" Visibility="{Binding IsPowerShellWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid Margin="4" Loaded="OnPowerShellLoaded">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-
-                            <DockPanel Grid.Row="0" Margin="2,0,2,8">
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Margin="4,0,0,0" Style="{StaticResource RoundedButtonStyle}" Command="{Binding PowerShell.StartCommand}" ToolTip="启动 PowerShell 会话">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ui:SymbolIcon Symbol="ArrowSync20" Width="14" Height="14" Margin="0,0,5,0" />
-                                            <TextBlock Text="启动" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="4,0,0,0" Style="{StaticResource RoundedButtonStyle}" Command="{Binding PowerShell.RestartCommand}" ToolTip="重新启动 PowerShell 会话">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ui:SymbolIcon Symbol="ArrowReset20" Width="14" Height="14" Margin="0,0,5,0" />
-                                            <TextBlock Text="重启" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Margin="4,0,0,0" Style="{StaticResource RoundedButtonStyle}" Command="{Binding PowerShell.StopCommand}" ToolTip="停止 PowerShell 会话">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ui:SymbolIcon Symbol="Delete20" Width="14" Height="14" Margin="0,0,5,0" />
-                                            <TextBlock Text="停止" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Width="28" Height="24" Margin="4,0,0,0" Padding="0" Style="{StaticResource CompactIconButtonStyle}" Command="{Binding PowerShell.ClearCommand}" ToolTip="清空终端">
-                                        <ui:SymbolIcon Symbol="Delete20" Width="13" Height="13" />
-                                    </Button>
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionLabelStyle}" FontSize="14" Text="PowerShell 终端" />
-                                    <TextBlock Margin="10,2,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="Windows PowerShell" />
-                                </StackPanel>
-                            </DockPanel>
-
-                            <Border Grid.Row="1"
-                                    Background="{DynamicResource TerminalBackgroundBrush}"
-                                    BorderBrush="{DynamicResource DividerBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="4">
-                                <TextBox x:Name="PowerShellOutputTextBox"
-                                         Text="{Binding PowerShell.OutputText, Mode=OneWay}"
-                                         TextChanged="OnPowerShellOutputTextChanged"
-                                         PreviewKeyDown="OnPowerShellControlPreviewKeyDown"
-                                         IsReadOnly="True"
-                                         AcceptsReturn="True"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         Foreground="{DynamicResource TerminalTextBrush}"
-                                         FontFamily="Cascadia Mono, Consolas"
-                                         FontSize="12"
-                                         Padding="10,8"
-                                         TextWrapping="NoWrap"
-                                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                         SelectionBrush="{DynamicResource AccentSoftBrush}">
-                                    <TextBox.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="复制" Command="{x:Static ApplicationCommands.Copy}" />
-                                            <MenuItem Header="全选" Command="{x:Static ApplicationCommands.SelectAll}" />
-                                            <Separator />
-                                            <MenuItem Header="清空终端" Command="{Binding PowerShell.ClearCommand}" />
-                                        </ContextMenu>
-                                    </TextBox.ContextMenu>
-                                </TextBox>
-                            </Border>
-
-                            <Grid Grid.Row="2" Margin="0,8,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="76" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="PowerShellCommandTextBox"
-                                         Grid.Column="0"
-                                         MinHeight="32"
-                                         Padding="8,4"
-                                         VerticalContentAlignment="Center"
-                                         Style="{StaticResource CompactTextBoxStyle}"
-                                         Text="{Binding PowerShell.CommandText, UpdateSourceTrigger=PropertyChanged}"
-                                         PreviewKeyDown="OnPowerShellCommandPreviewKeyDown"
-                                         ToolTip="输入 PowerShell 命令后按回车执行；上、下方向键浏览历史命令；执行中可按 Ctrl+C 中断" />
-                                <Button Grid.Column="1" Margin="6,0,0,0" MinHeight="32" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding PowerShell.ExecuteCommandCommand}">
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <ui:SymbolIcon Symbol="Send20" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock Text="执行" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-
-                            <DockPanel Grid.Row="3" Margin="2,0,2,2">
-                                <TextBlock DockPanel.Dock="Right"
-                                           MaxWidth="520"
-                                           Margin="12,0,0,0"
-                                           HorizontalAlignment="Right"
-                                           Foreground="{DynamicResource MutedTextBrush}"
-                                           Text="{Binding PowerShell.WorkingDirectory}"
-                                           TextTrimming="CharacterEllipsis"
-                                           ToolTip="{Binding PowerShell.WorkingDirectory}" />
-                                <TextBlock Foreground="{DynamicResource MutedTextBrush}" Text="{Binding PowerShell.StatusText}" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
-                        </Grid>
+                        <views:PowerShellWorkspaceView />
                     </TabItem>
                 </TabControl>
             </Grid>
@@ -1888,20 +2086,23 @@
 
         <Border Grid.Row="3"
                 Padding="8,0"
-                Background="{DynamicResource PanelBackgroundBrush}"
+                Background="{DynamicResource SubtleToolbarBackgroundBrush}"
                 BorderBrush="{DynamicResource DividerBrush}"
                 BorderThickness="0,1,0,0">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RoundedButtonStyle}" Height="20" MinHeight="0" Padding="5,0" Content="停止任务" Command="{Binding CancelOperationCommand}" Visibility="{Binding OperationActive,Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                    <TextBlock Margin="6,0" FontSize="11" Text="{Binding ConnectionDuration}"/>
-                    <TextBlock Margin="6,0" FontSize="11" Text="{Binding DropStatus}" MaxWidth="235" TextTrimming="CharacterEllipsis" ToolTip="{Binding DropStatus}">
+                    <Button Style="{StaticResource StatusBarButtonStyle}" Content="停止任务" Command="{Binding CancelOperationCommand}" Visibility="{Binding OperationActive,Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                    <TextBlock VerticalAlignment="Center" Margin="6,0" FontSize="11" Text="{Binding ConnectionDuration}"/>
+                    <TextBlock VerticalAlignment="Center" Margin="6,0" FontSize="11" Text="{Binding DropStatus}" MaxWidth="235" TextTrimming="CharacterEllipsis" ToolTip="{Binding DropStatus}">
                         <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding HasDrops}" Value="True"><Setter Property="Foreground" Value="OrangeRed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                     </TextBlock>
-                    <Button Style="{StaticResource RoundedButtonStyle}" Height="20" MinHeight="0" Padding="5,0" Content="清零" Command="{Binding ResetCountersCommand}"/>
-                    <TextBlock Margin="10,0" FontSize="11" Foreground="{DynamicResource ButtonForegroundBrush}" Text="{Binding RateText}" />
-                    <TextBlock Margin="10,0" FontSize="11" Foreground="{DynamicResource ReceiveBrush}" Text="{Binding ReceivedBytes, StringFormat=RX {0:N0}}" />
-                    <TextBlock Margin="10,0" FontSize="11" Foreground="{DynamicResource SendBrush}" Text="{Binding SentBytes, StringFormat=TX {0:N0}}" />
+                    <Border Style="{StaticResource ToolbarDividerStyle}" Height="12" Margin="6,0" />
+                    <Button Style="{StaticResource StatusBarButtonStyle}" Content="清零" Command="{Binding ResetCountersCommand}"/>
+                    <Border Style="{StaticResource ToolbarDividerStyle}" Height="12" Margin="6,0" />
+                    <TextBlock VerticalAlignment="Center" Margin="4,0" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="{DynamicResource ButtonForegroundBrush}" Text="{Binding RateText}" />
+                    <Border Style="{StaticResource ToolbarDividerStyle}" Height="12" Margin="6,0" />
+                    <TextBlock VerticalAlignment="Center" Margin="4,0,8,0" FontFamily="Cascadia Mono, Consolas" FontWeight="SemiBold" FontSize="11" Foreground="{DynamicResource ReceiveBrush}" Text="{Binding ReceivedBytes, StringFormat=RX {0:N0}}" />
+                    <TextBlock VerticalAlignment="Center" Margin="2,0" FontFamily="Cascadia Mono, Consolas" FontWeight="SemiBold" FontSize="11" Foreground="{DynamicResource SendBrush}" Text="{Binding SentBytes, StringFormat=TX {0:N0}}" />
                 </StackPanel>
                 <DockPanel VerticalAlignment="Center">
                     <Ellipse Width="7" Height="7" Margin="0,0,6,0">
@@ -1931,15 +2132,15 @@
             <Border x:Name="DarkThemeWipe"
                     Width="0"
                     HorizontalAlignment="Center"
-                    Background="#181B1A" />
+                    Background="#0F172A" />
             <Border x:Name="LightThemeLeftWipe"
                     Width="0"
                     HorizontalAlignment="Left"
-                    Background="#F4F6F4" />
+                    Background="#F6F8FA" />
             <Border x:Name="LightThemeRightWipe"
                     Width="0"
                     HorizontalAlignment="Right"
-                    Background="#F4F6F4" />
+                    Background="#F6F8FA" />
         </Grid>
     </Grid>
 </ui:FluentWindow>

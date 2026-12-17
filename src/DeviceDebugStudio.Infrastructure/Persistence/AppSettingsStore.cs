@@ -20,6 +20,8 @@ public sealed record AppSettings
     public const int DefaultTerminalSeparatorIntervalMs = 1000;
     public const string DefaultTerminalSeparatorStyle = "-";
     public const string DefaultTerminalSeparatorColor = "#6F7A74";
+    public const string DefaultTerminalErrorHighlightKeywords = "ERROR,FAIL,异常,失败";
+    public const string DefaultTerminalWarnHighlightKeywords = "WARN,WARNING,TIMEOUT,超时,警告";
 
     public WindowLayout? Layout { get; init; }
     public string ProfileDirectory { get; init; } = AppPaths.ProfilesDirectory;
@@ -41,6 +43,9 @@ public sealed record AppSettings
     public int TerminalSeparatorIntervalMs { get; init; } = DefaultTerminalSeparatorIntervalMs;
     public string TerminalSeparatorStyle { get; init; } = DefaultTerminalSeparatorStyle;
     public string TerminalSeparatorColor { get; init; } = DefaultTerminalSeparatorColor;
+    public bool TerminalDirectionColoringEnabled { get; init; } = true;
+    public string TerminalErrorHighlightKeywords { get; init; } = DefaultTerminalErrorHighlightKeywords;
+    public string TerminalWarnHighlightKeywords { get; init; } = DefaultTerminalWarnHighlightKeywords;
     public string GitHubRepository { get; init; } = DefaultGitHubRepository;
     public bool AutoUpdateEnabled { get; init; } = true;
     public bool DebugLoggingEnabled { get; init; }
