@@ -24,7 +24,7 @@ public static class GenericFrameDecoder
 
         string[] tokens = template.MatchHex
             .Split([' ', '\t', '\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
-        if (tokens.Length == 0 || template.MatchOffset + tokens.Length > frame.Length)
+        if (tokens.Length == 0 || template.MatchOffset > frame.Length - tokens.Length)
         {
             return false;
         }

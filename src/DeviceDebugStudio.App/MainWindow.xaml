@@ -123,109 +123,68 @@
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style x:Key="QuickCommandActionButtonStyle"
-               TargetType="Button"
-               BasedOn="{StaticResource CompactIconButtonStyle}">
-            <Setter Property="Width" Value="26" />
-            <Setter Property="MinWidth" Value="0" />
-            <Setter Property="Height" Value="26" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Margin" Value="2,0" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                             Value="Compact">
-                    <Setter Property="Width" Value="24" />
-                    <Setter Property="Height" Value="24" />
-                    <Setter Property="Margin" Value="1,0" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="QuickCommandActionIconStyle" TargetType="ui:SymbolIcon">
-            <Setter Property="Width" Value="12" />
-            <Setter Property="Height" Value="12" />
-            <Setter Property="FontSize" Value="12" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                             Value="Compact">
-                    <Setter Property="Width" Value="10" />
-                    <Setter Property="Height" Value="10" />
-                    <Setter Property="FontSize" Value="10" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <DropShadowEffect x:Key="QuickCommandEditorShadowEffect"
-                          Color="#26364A"
-                          BlurRadius="12"
-                          ShadowDepth="3"
-                          Opacity="0.18" />
     </ui:FluentWindow.Resources>
     <Grid x:Name="WindowLayoutRoot" Background="{DynamicResource WorkspaceBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="44" />
-            <RowDefinition Height="36" />
+            <RowDefinition Height="0" />
             <RowDefinition Height="*" />
             <RowDefinition Height="22" />
         </Grid.RowDefinitions>
 
         <ui:TitleBar Grid.Row="0"
                      Icon="{ui:SymbolIcon DeveloperBoard24}"
-                     Title="{Binding RelativeSource={RelativeSource AncestorType={x:Type ui:FluentWindow}}, Path=Title}" />
-
-        <Border Grid.Row="1"
-                Background="{DynamicResource PanelBackgroundBrush}"
-                BorderBrush="{DynamicResource DividerBrush}"
-                BorderThickness="0,0,0,1">
-            <DockPanel Margin="10,0">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Padding="6,2"
-                            VerticalAlignment="Center"
-                            Background="{DynamicResource SidebarBackgroundBrush}"
-                            BorderBrush="{DynamicResource DividerBrush}"
-                            BorderThickness="1"
-                            CornerRadius="5">
-                        <TextBlock VerticalAlignment="Center"
-                                   FontSize="11"
-                                   MaxWidth="240"
-                                   Foreground="{DynamicResource MutedTextBrush}"
-                                   TextTrimming="CharacterEllipsis"
-                                   ToolTip="{Binding ConnectionSummary}"
-                                   Text="{Binding ConnectionSummary}" />
-                    </Border>
-                    <Border Width="1"
-                            Height="16"
-                            Margin="8,0,6,0"
-                            Background="{DynamicResource DividerBrush}" />
-                    <Button Style="{StaticResource IconButtonStyle}" ToolTip="显示或隐藏设备面板" Click="OnToggleDevicePanelClick">
-                        <ui:SymbolIcon Symbol="PanelLeft20" Width="15" Height="15" FontSize="15" />
-                    </Button>
-                    <Button Style="{StaticResource IconButtonStyle}" ToolTip="切换主题" Click="OnToggleThemeClick">
-                        <ui:SymbolIcon Symbol="DarkTheme20" Width="15" Height="15" FontSize="15" />
-                    </Button>
-                    <Button Style="{StaticResource IconButtonStyle}" ToolTip="打开快捷指令窗口" Click="OnToggleCommandPanelClick">
-                        <ui:SymbolIcon Symbol="PanelRight20" Width="15" Height="15" FontSize="15" />
-                    </Button>
-                    <Button Style="{StaticResource IconButtonStyle}" ToolTip="打开捕获数据库" Click="OnOpenCaptureClick">
-                        <ui:SymbolIcon Symbol="FolderOpen20" Width="15" Height="15" FontSize="15" />
-                    </Button>
-                    <Button Style="{StaticResource IconButtonStyle}"
-                            ToolTip="检查 GitHub 更新"
-                            Click="OnCheckForUpdatesClick">
-                        <ui:SymbolIcon Symbol="ArrowSync20" Width="15" Height="15" FontSize="15" />
-                    </Button>
-                    <Button Style="{StaticResource IconButtonStyle}" ToolTip="设置" Click="OnOpenSettingsClick">
-                        <ui:SymbolIcon Symbol="Settings20" Width="15" Height="15" FontSize="15" />
-                    </Button>
-                </StackPanel>
-            </DockPanel>
-        </Border>
+                     Title="{Binding RelativeSource={RelativeSource AncestorType={x:Type ui:FluentWindow}}, Path=Title}">
+            <ui:TitleBar.TrailingContent>
+                <DockPanel x:Name="TitleTools" Margin="10,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Padding="6,2"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource SidebarBackgroundBrush}"
+                                BorderBrush="{DynamicResource DividerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="5">
+                            <TextBlock VerticalAlignment="Center"
+                                       FontSize="11"
+                                       MaxWidth="185"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding ConnectionSummary}"
+                                       Text="{Binding ConnectionSummary}" />
+                        </Border>
+                        <Border Width="1"
+                                Height="16"
+                                Margin="8,0,6,0"
+                                Background="{DynamicResource DividerBrush}" />
+                        <Button Style="{StaticResource IconButtonStyle}" ToolTip="显示或隐藏设备面板" Click="OnToggleDevicePanelClick">
+                            <ui:SymbolIcon Symbol="PanelLeft20" Width="15" Height="15" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" ToolTip="切换主题" Click="OnToggleThemeClick">
+                            <ui:SymbolIcon Symbol="DarkTheme20" Width="15" Height="15" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource RoundedButtonStyle}" Height="26" Padding="8,2" Click="OnToggleCommandPanelClick" Content="快捷指令" />
+                        <Button Style="{StaticResource RoundedButtonStyle}" Height="26" Padding="8,2" Click="OnFocusMode" Content="专注 F11" />
+                        <Button Style="{StaticResource IconButtonStyle}" ToolTip="打开捕获数据库" Click="OnOpenCaptureClick">
+                            <ui:SymbolIcon Symbol="FolderOpen20" Width="15" Height="15" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}"
+                                ToolTip="检查 GitHub 更新"
+                                Click="OnCheckForUpdatesClick">
+                            <ui:SymbolIcon Symbol="ArrowSync20" Width="15" Height="15" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource IconButtonStyle}" ToolTip="设置" Click="OnOpenSettingsClick">
+                            <ui:SymbolIcon Symbol="Settings20" Width="15" Height="15" FontSize="15" />
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </ui:TitleBar.TrailingContent>
+        </ui:TitleBar>
 
         <Grid x:Name="PanelLayoutGrid" Grid.Row="2" ClipToBounds="True">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="DevicePanelColumn" Width="0" />
                     <ColumnDefinition x:Name="DeviceSplitterColumn" Width="0" />
                     <ColumnDefinition x:Name="WorkspaceColumn" MinWidth="480" Width="*" />
-                    <ColumnDefinition x:Name="CommandSplitterColumn" Width="0" />
-                    <ColumnDefinition x:Name="CommandPanelColumn" MinWidth="0" MaxWidth="620" Width="0" />
                 </Grid.ColumnDefinitions>
 
             <Border x:Name="DevicePanelBorder"
@@ -262,8 +221,11 @@
                             </Button>
                         </StackPanel>
                     </DockPanel>
-
-                    <ListBox x:Name="ProfilesList"
+                    <StackPanel Grid.Row="1" VerticalAlignment="Top">
+                        <TextBox Height="26" Style="{StaticResource CompactTextBoxStyle}" ToolTip="输入设备名称筛选" TextChanged="OnProfileSearch"/>
+                        <CheckBox x:Name="AutoHideDevice" Content="选择后隐藏" FontSize="11" />
+                    </StackPanel>
+                    <ListBox x:Name="ProfilesList" Margin="0,55,0,0" PreviewMouseLeftButtonUp="OnProfileChosen"
                              Grid.Row="1"
                              ItemsSource="{Binding Profiles}"
                              SelectedItem="{Binding SelectedProfile}"
@@ -435,7 +397,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Border Grid.Row="0"
+                <Border Grid.Row="0" x:Name="ModesBar"
                         Padding="8,3"
                         Background="{DynamicResource PanelBackgroundBrush}"
                         BorderBrush="{DynamicResource DividerBrush}"
@@ -514,14 +476,8 @@
                                                     <DataTrigger Binding="{Binding Mode}" Value="Bluetooth">
                                                         <Setter Property="Symbol" Value="Bluetooth20" />
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Mode}" Value="Modbus">
-                                                        <Setter Property="Symbol" Value="TableSwitch20" />
-                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Mode}" Value="Tftp">
                                                         <Setter Property="Symbol" Value="DocumentArrowUp20" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Mode}" Value="JLink">
-                                                        <Setter Property="Symbol" Value="DeveloperBoard20" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Mode}" Value="PowerShell">
                                                         <Setter Property="Symbol" Value="Document20" />
@@ -540,7 +496,7 @@
 
                 <Border x:Name="ConnectionHeaderBorder"
                         Grid.Row="1"
-                        MinHeight="52"
+                        MinHeight="26"
                         Padding="8,2"
                         Background="{DynamicResource PanelBackgroundBrush}"
                         BorderBrush="{DynamicResource DividerBrush}"
@@ -553,9 +509,6 @@
                                     <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding IsPowerShellWorkspace}" Value="True">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsJLinkWorkspace}" Value="True">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -602,9 +555,6 @@
                                                 <DataTrigger Binding="{Binding IsSerialWorkspace}" Value="True">
                                                     <Setter Property="Visibility" Value="Collapsed" />
                                                 </DataTrigger>
-                                                <DataTrigger Binding="{Binding IsModbusWorkspace}" Value="True">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </StackPanel.Style>
@@ -623,9 +573,6 @@
                                         <Setter Property="Visibility" Value="Collapsed" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding SelectedTransportOption.Kind}" Value="Serial">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IsModbusWorkspace}" Value="True">
                                                 <Setter Property="Visibility" Value="Visible" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -681,6 +628,7 @@
                                               Content="RTS"
                                               IsChecked="{Binding RtsEnable}" />
                                 </StackPanel>
+                                <CheckBox Margin="10,13,0,0" Content="自动重连" FontSize="11" IsChecked="{Binding AutoReconnect}" />
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -813,12 +761,16 @@
                                     </Button>
                                 </StackPanel>
                                 </StackPanel>
+                            <StackPanel Width="190" Visibility="{Binding IsTcpServer,Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="发送目标"/>
+                                <ComboBox Height="24" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding ClientTargets}" SelectedItem="{Binding TargetClient}"/>
+                            </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
                 </Border>
 
-                <TabControl Grid.Row="2" Margin="8,6,8,8" SelectedIndex="{Binding SelectedWorkspaceTabIndex}">
+                <TabControl x:Name="WorkspaceTabs" Grid.Row="2" Margin="8,1,8,4" SelectedIndex="{Binding SelectedWorkspaceTabIndex}">
                     <TabItem Header="{Binding TerminalTabHeader}">
                         <TabItem.Style>
                             <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
@@ -830,9 +782,6 @@
                                     <DataTrigger Binding="{Binding IsPowerShellWorkspace}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsJLinkWorkspace}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TabItem.Style>
@@ -841,22 +790,27 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="8" />
-                            <RowDefinition Height="126" MinHeight="126" MaxHeight="346" />
+                            <RowDefinition x:Name="SendRow" Height="92" MinHeight="90" MaxHeight="346" />
                         </Grid.RowDefinitions>
 
                             <Grid x:Name="TerminalToolbarGrid" Margin="0,0,0,4" MinHeight="32">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition x:Name="TerminalSearchColumn" Width="260" />
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <WrapPanel x:Name="TerminalToolsPanel"
                                            Grid.Column="1"
                                            Margin="10,0,0,0"
                                            VerticalAlignment="Center">
+                                    <ComboBox Width="96" Height="25" Style="{StaticResource ConnectionComboBoxStyle}" SelectedIndex="{Binding SelectedIndex, ElementName=TerminalDisplayTabs, Mode=TwoWay}">
+                                        <ComboBoxItem Content="连续文本"/><ComboBoxItem Content="表格"/><ComboBoxItem Content="ANSI 终端"/>
+                                    </ComboBox>
+                                    <ComboBox Width="68" Margin="4,0,4,0" Height="25" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding Directions}" SelectedItem="{Binding DirectionFilter}"/>
+                                    <Button Style="{StaticResource RoundedButtonStyle}" Click="OnFind" Height="25" Padding="5,1" Content="搜索" ToolTip="Ctrl+F"/>
                                     <ui:ToggleSwitch Height="24" Margin="0,0,8,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="HEX" FocusVisualStyle="{x:Null}" IsChecked="{Binding ReceiveAsHex}" ToolTip="HEX 显示：仅切换通信记录显示，不影响发送格式" />
                                     <ui:ToggleSwitch Height="24" Margin="0,0,8,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="暂停显示" FocusVisualStyle="{x:Null}" IsChecked="{Binding IsPaused}" ToolTip="暂停把新通信记录加入终端显示；连接和接收计数继续运行" />
                                     <ui:ToggleSwitch Height="24" Margin="0,0,6,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="自动滚动" FocusVisualStyle="{x:Null}" IsChecked="{Binding AutoScroll}" ToolTip="显示新记录时自动滚动到底部，不影响数据接收" />
-                                    <ui:ToggleSwitch Height="24" Margin="0,0,6,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="记录" FocusVisualStyle="{x:Null}" IsChecked="{Binding CaptureCommunication}" ToolTip="开启后从下一次连接开始，将通信收发数据保存为 SQLite 捕获文件" />
+                                    <ui:ToggleSwitch Height="24" Margin="0,0,6,3" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource ButtonForegroundBrush}" Content="记录" FocusVisualStyle="{x:Null}" IsChecked="{Binding CaptureCommunication}" ToolTip="已连接时立即记录新数据，未连接时从下次连接开始，不补写历史" />
                                     <Button Style="{StaticResource CompactIconButtonStyle}"
                                             ToolTip="清空显示"
                                             Command="{Binding ClearTerminalCommand}">
@@ -869,6 +823,14 @@
                                         <Button.ContextMenu>
                                             <ContextMenu x:Name="TerminalMoreMenu"
                                                          DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                <MenuItem Header="实际发送预览" Click="OnPreviewPayload"/>
+                                                <MenuItem Header="运行指令序列" Click="OnSequence"/>
+                                                <MenuItem Header="按原速回放已打开的捕获" Command="{Binding ReplayCommand}"/>
+                                                <MenuItem Header="ANSI 自动应答" IsCheckable="True" IsChecked="{Binding AnsiResponses,Mode=TwoWay}"/>
+                                                <MenuItem Header="设置高亮词" Click="OnHighlight"/>
+                                                <MenuItem Header="串口高级参数" Click="OnSerialOptions"/>
+                                                <MenuItem Header="发送区展开 / 精简" Click="OnCompactSend"/>
+                                                <Separator/>
                                                 <MenuItem Header="保存连续文本 TXT" Click="OnSaveTerminalPlainTextClick">
                                                     <MenuItem.Icon>
                                                         <ui:SymbolIcon Symbol="Save20" />
@@ -883,10 +845,13 @@
                                         </Button.ContextMenu>
                                         <ui:SymbolIcon Symbol="MoreHorizontal20" Width="14" Height="14" />
                                     </Button>
+                                    <Button Height="25" Padding="5,1" Style="{StaticResource RoundedButtonStyle}" Content="预览" Click="OnPreviewPayload"/>
+                                    <Button Height="25" Padding="5,1" Style="{StaticResource RoundedButtonStyle}" Content="折叠" x:Name="CompactButton" Click="OnCompactSend"/>
+                                    <TextBlock VerticalAlignment="Center" Text="{Binding MatchStatus}" Margin="6,0"/>
                                 </WrapPanel>
-                                <Border x:Name="TerminalSearchBorder"
+                                <Border x:Name="TerminalSearchBorder" Visibility="Collapsed"
                                         Grid.Column="0"
-                                        Width="260"
+                                        Width="170"
                                         Height="30"
                                         MinHeight="28"
                                         HorizontalAlignment="Left"
@@ -920,7 +885,7 @@
                                                        VerticalAlignment="Center"
                                                        Symbol="Search20"
                                                        IsHitTestVisible="False" />
-                                        <TextBox x:Name="TerminalSearchTextBox"
+                                        <TextBox x:Name="TerminalSearchTextBox" PreviewKeyDown="OnSearchKey"
                                                  Grid.Column="1"
                                                  Style="{StaticResource CompactTextBoxStyle}"
                                                  Height="28"
@@ -930,7 +895,7 @@
                                                  Background="Transparent"
                                                  BorderThickness="0"
                                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                                 ToolTip="搜索时间、字节、方向、端点或内容" />
+                                                 ToolTip="输入关键词筛选，Enter / Shift+Enter 定位，Esc 关闭" />
                                         <Button Grid.Column="2"
                                                 Width="24"
                                                 Height="24"
@@ -969,18 +934,23 @@
                                 <TextBlock x:Name="TerminalNewMessageBadgeText" Text="↓ 回到底部" />
                             </Button>
 
-                            <TabControl x:Name="TerminalDisplayTabs"
+                            <TabControl x:Name="TerminalDisplayTabs" SelectedIndex="0"
                                         Grid.Row="1"
                                         BorderThickness="0"
                                         Background="Transparent"
                                         SelectionChanged="OnTerminalDisplaySelectionChanged">
+                                <TabControl.Template>
+                                    <ControlTemplate TargetType="TabControl">
+                                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+                                    </ControlTemplate>
+                                </TabControl.Template>
                                 <TabItem x:Name="TerminalPlainTextTab" Header="连续文本">
                                     <Grid>
                                         <Border Background="{DynamicResource TerminalBackgroundBrush}"
                                                 BorderBrush="{DynamicResource DividerBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="5">
-                                            <RichTextBox x:Name="TerminalPlainTextBox"
+                                            <RichTextBox x:Name="TerminalPlainTextBox" ToolTip="连续文本显示最近内容，完整记录可在表格中查看" IsVisibleChanged="OnPlainVisibility"
                                                          Style="{StaticResource TerminalPlainTextBoxStyle}"
                                                          FontSize="{Binding TerminalFontSize}"
                                                          ScrollViewer.ScrollChanged="OnTerminalTextScrollChanged"
@@ -1010,7 +980,7 @@
                                                 <Style TargetType="Border">
                                                     <Setter Property="Visibility" Value="Collapsed" />
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding TerminalRecords.Count}" Value="0">
+                                                        <DataTrigger Binding="{Binding VisibleRecords.Count}" Value="0">
                                                             <Setter Property="Visibility" Value="Visible" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -1032,7 +1002,7 @@
                                                 BorderThickness="1"
                                                 CornerRadius="5">
                                             <ListView x:Name="TerminalList"
-                                      ItemsSource="{Binding TerminalRecords}"
+                                      ItemsSource="{Binding VisibleRecords}" SelectionChanged="OnRecordSelection"
                                       SelectionMode="Extended"
                                       SizeChanged="OnTerminalListSizeChanged"
                                       ScrollViewer.ScrollChanged="OnTerminalListScrollChanged"
@@ -1202,7 +1172,7 @@
                                                 <Style TargetType="Border">
                                                     <Setter Property="Visibility" Value="Collapsed" />
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding TerminalRecords.Count}" Value="0">
+                                                        <DataTrigger Binding="{Binding VisibleRecords.Count}" Value="0">
                                                             <Setter Property="Visibility" Value="Visible" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -1224,7 +1194,7 @@
                                             BorderBrush="{DynamicResource DividerBrush}"
                                             BorderThickness="1"
                                             CornerRadius="5">
-                                        <RichTextBox x:Name="AnsiTerminalBox"
+                                        <RichTextBox x:Name="AnsiTerminalBox" IsVisibleChanged="OnAnsiVisibility"
                                                      Style="{StaticResource TerminalPlainTextBoxStyle}"
                                                      FontSize="{Binding TerminalFontSize}"
                                                      IsReadOnly="True"
@@ -1281,7 +1251,7 @@
                                     BorderThickness="1"
                                     CornerRadius="4"
                                     TextElement.FontWeight="Normal">
-                                <Grid>
+                                <Grid x:Name="SendGrid">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
@@ -1378,11 +1348,11 @@
                                             <TextBlock Text="发送文件" />
                                         </StackPanel>
                                     </Button>
-                                    <TextBox x:Name="SendTextBox"
+                                    <TextBox x:Name="SendTextBox" PreviewKeyDown="OnSendKey" ToolTip="↑ ↓ 历史，Ctrl+Enter 发送"
                                              Grid.Row="2"
                                              Grid.Column="0"
                                              Grid.ColumnSpan="4"
-                                             MinHeight="52"
+                                             MinHeight="26"
                                              Padding="7,5"
                                              AcceptsReturn="True"
                                              TextWrapping="Wrap"
@@ -1393,7 +1363,7 @@
                                              Style="{StaticResource CompactTextBoxStyle}"
                                              PreviewMouseWheel="OnSendTextPreviewMouseWheel"
                                              Text="{Binding SendText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Button Grid.Row="2" Grid.Column="4" Height="52" Margin="6,0,0,0" VerticalAlignment="Bottom" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SendCommand}">
+                                    <Button Grid.Row="2" Grid.Column="4" Height="28" Margin="6,0,0,0" VerticalAlignment="Bottom" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SendCommand}">
                                         <StackPanel Orientation="Horizontal">
                                             <ui:SymbolIcon Width="14" Height="14" Margin="0,0,3,0" Symbol="Send20" />
                                             <TextBlock Text="发送" />
@@ -1415,7 +1385,7 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <WrapPanel VerticalAlignment="Top">
+                                <WrapPanel x:Name="FrameOptions" VerticalAlignment="Top">
                                     <StackPanel Width="86" Margin="0,0,4,0">
                                         <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="方式" />
                                         <ComboBox Height="24"
@@ -1429,42 +1399,42 @@
                                                   SelectedValue="{Binding SelectedFramingMode, UpdateSourceTrigger=PropertyChanged}"
                                                   ToolTip="{Binding SelectedFramingModeDescription}" />
                                     </StackPanel>
-                                    <StackPanel Width="72" Margin="0,0,4,0">
+                                    <StackPanel Tag="Delimiter" Width="72" Margin="0,0,4,0">
                                         <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="分隔符 HEX" />
                                         <TextBox Height="24"
                                                  Style="{StaticResource ConnectionTextBoxStyle}"
                                                  Text="{Binding DelimiterHex}"
                                                  ToolTip="按十六进制输入结束标志，字节用空格分隔，例如 0D 0A；按行和分隔符模式使用。" />
                                     </StackPanel>
-                                    <StackPanel Width="65" Margin="0,0,4,0">
+                                    <StackPanel Tag="FixedLength" Width="65" Margin="0,0,4,0">
                                         <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="固定长度" />
                                         <TextBox Height="24"
                                                  Style="{StaticResource ConnectionTextBoxStyle}"
                                                  Text="{Binding FixedFrameLength}"
                                                  ToolTip="每 N 个字节组成一帧，例如填写 8；仅固定长度模式使用。" />
                                     </StackPanel>
-                                    <StackPanel Width="65" Margin="0,0,4,0">
+                                    <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
                                         <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度偏移" />
                                         <TextBox Height="24"
                                                  Style="{StaticResource ConnectionTextBoxStyle}"
                                                  Text="{Binding LengthFieldOffset}"
                                                  ToolTip="长度字段从帧头第几个字节开始，0 表示首字节；仅长度字段模式使用。" />
                                     </StackPanel>
-                                    <StackPanel Width="65" Margin="0,0,4,0">
+                                    <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
                                         <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度宽度" />
                                         <TextBox Height="24"
                                                  Style="{StaticResource ConnectionTextBoxStyle}"
                                                  Text="{Binding LengthFieldSize}"
                                                  ToolTip="长度字段占用的字节数，范围 1-4；仅长度字段模式使用。" />
                                     </StackPanel>
-                                    <StackPanel Width="65" Margin="0,0,4,0">
+                                    <StackPanel Tag="LengthField" Width="65" Margin="0,0,4,0">
                                         <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="长度修正" />
                                         <TextBox Height="24"
                                                  Style="{StaticResource ConnectionTextBoxStyle}"
                                                  Text="{Binding LengthAdjustment}"
                                                  ToolTip="在长度字段计算结果上增加或减少的字节数；仅长度字段模式使用。" />
                                     </StackPanel>
-                                    <StackPanel Width="68" Margin="0,0,4,0">
+                                    <StackPanel Tag="IdleGap" Width="68" Margin="0,0,4,0">
                                         <TextBlock Style="{StaticResource FrameOptionLabelStyle}" Text="空闲间隔" />
                                         <TextBox Height="24"
                                                  Style="{StaticResource ConnectionTextBoxStyle}"
@@ -1490,9 +1460,9 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="1.55*" MinWidth="315" />
                                     <ColumnDefinition Width="7" />
-                                    <ColumnDefinition Width="1*" MinWidth="155" />
+                                    <ColumnDefinition x:Name="FrameEditorWidth" Width="1*" MinWidth="155" />
                                 </Grid.ColumnDefinitions>
-                                <ListView x:Name="FrameList"
+                                <ListView x:Name="FrameList" IsVisibleChanged="OnFramesVisibility"
                                           ItemsSource="{Binding FrameRecords}"
                                           SelectionMode="Extended"
                                           SizeChanged="OnFrameListSizeChanged"
@@ -1621,59 +1591,17 @@
                                     </Button>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal">
+                                    <ComboBox x:Name="ChartSpan" SelectedIndex="0" Width="108" Height="26" Style="{StaticResource ConnectionComboBoxStyle}" SelectionChanged="OnChartSpanChanged">
+                                        <ComboBoxItem Content="最近 1 分钟"/><ComboBoxItem Content="最近 5 分钟"/><ComboBoxItem Content="最近 30 分钟"/><ComboBoxItem Content="最近 N 点"/>
+                                    </ComboBox>
+                                    <TextBox x:Name="ChartCount" Text="1000" Width="65" Height="26" ToolTip="最近 N 点，最多 200000" TextChanged="OnChartSpanChanged" Style="{StaticResource CompactTextBoxStyle}"/>
                                     <ui:ToggleSwitch Margin="0,0,8,0" Content="从文本提取数值" IsChecked="{Binding ChartAutoExtract}" />
-                                    <TextBox Width="260" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ChartValuePattern, UpdateSourceTrigger=PropertyChanged}" ToolTip="数值正则表达式" />
+                                    <TextBox Width="165" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ChartValuePattern, UpdateSourceTrigger=PropertyChanged}" ToolTip="数值正则表达式" />
                                 </StackPanel>
                             </DockPanel>
                             <Border Grid.Row="1" Background="{DynamicResource PanelBackgroundBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="4">
-                                <scott:WpfPlot x:Name="RealtimePlot" />
+                                <Grid x:Name="ChartHost" IsVisibleChanged="OnChartVisibility"/>
                             </Border>
-                        </Grid>
-                    </TabItem>
-
-                    <TabItem Header="Modbus" Visibility="{Binding IsModbusWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <WrapPanel Margin="0,0,0,8">
-                                <TextBlock Margin="0,0,4,0" VerticalAlignment="Center" Text="站号" />
-                                <TextBox Width="55" Margin="0,0,8,0" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ModbusUnitId}" />
-                                <ComboBox Width="150" Margin="0,0,8,0" VerticalContentAlignment="Stretch" ItemsSource="{Binding ModbusFunctions}" SelectedItem="{Binding SelectedModbusFunction}" />
-                                <TextBlock Margin="0,0,4,0" VerticalAlignment="Center" Text="地址" />
-                                <TextBox Width="70" Margin="0,0,8,0" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ModbusAddress}" />
-                                <TextBlock Margin="0,0,4,0" VerticalAlignment="Center" Text="数量/值" />
-                                <TextBox Width="75" Margin="0,0,8,0" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ModbusQuantityOrValue}" />
-                                <TextBox Width="210" Margin="0,0,8,0" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ModbusValues}" ToolTip="多值使用逗号或空格分隔" />
-                                <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SendModbusCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Margin="0,0,6,0" Symbol="Send20" />
-                                        <TextBlock Text="发送请求" />
-                                    </StackPanel>
-                                </Button>
-                            </WrapPanel>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="5" />
-                                    <ColumnDefinition Width="270" />
-                                </Grid.ColumnDefinitions>
-                                <DataGrid ItemsSource="{Binding ModbusRegisters}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Width="170" Header="寄存器地址" Binding="{Binding AddressText}" IsReadOnly="True" />
-                                        <DataGridTextColumn Width="120" Header="值" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
-                                        <DataGridTextColumn Width="120" Header="HEX" Binding="{Binding Value, StringFormat=0x{0:X4}}" IsReadOnly="True" />
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" />
-                                <StackPanel Grid.Column="2" Margin="10,4">
-                                    <TextBlock Style="{StaticResource SectionLabelStyle}" Text="从站模拟" />
-                                    <ui:ToggleSwitch Content="启用 RTU/TCP 响应" IsChecked="{Binding ModbusSlaveEnabled}" />
-                                    <TextBlock Margin="0,14,0,4" Style="{StaticResource SectionLabelStyle}" Text="事务编号" />
-                                    <TextBox Style="{StaticResource CompactTextBoxStyle}" Text="{Binding ModbusTransactionId}" />
-                                </StackPanel>
-                            </Grid>
                         </Grid>
                     </TabItem>
 
@@ -1847,190 +1775,6 @@
                         </Grid>
                     </TabItem>
 
-                    <TabItem Header="J-Link 烧录" Visibility="{Binding IsJLinkWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid Margin="4">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="150" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="82" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="260" />
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,3,8,6" VerticalAlignment="Center" Text="J-Link 工具" />
-                            <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,8,6" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding JLink.ExecutablePath, UpdateSourceTrigger=PropertyChanged}" ToolTip="留空时自动查找 SEGGER\JLink\JLink.exe 或使用 PATH 中的 JLink.exe" />
-                            <Button Grid.Row="0" Grid.Column="2" Margin="0,0,0,6" Style="{StaticResource RoundedButtonStyle}" Click="OnJLinkBrowseExecutableClick" ToolTip="选择 JLink.exe">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <ui:SymbolIcon Symbol="FolderOpen20" Width="13" Height="13" Margin="0,0,4,0" />
-                                    <TextBlock Text="浏览" />
-                                </StackPanel>
-                            </Button>
-
-                            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,3,8,6" VerticalAlignment="Center" Text="芯片型号" />
-                            <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,8,6" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding JLink.Device, UpdateSourceTrigger=PropertyChanged}" ToolTip="可填写 ST 完整型号，例如 STM32H743VIT6；程序会自动转换为 SEGGER 型号" />
-                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,6">
-                                <Button Margin="0,0,6,0" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding JLink.ConnectCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="PlugConnected20" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock Text="连接" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Margin="0,0,6,0" Style="{StaticResource RoundedButtonStyle}" Command="{Binding JLink.DisconnectCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Dismiss20" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock Text="断开" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource RoundedButtonStyle}" Command="{Binding JLink.ReadTargetCommand}" ToolTip="读取目标 ID、内核和 Flash 容量">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="ArrowSync20" Width="14" Height="14" Margin="0,0,5,0" />
-                                        <TextBlock Text="读取" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-
-                            <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,3,8,6" VerticalAlignment="Center" Text="调试接口" />
-                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,8,6">
-                                <ComboBox Width="120" Style="{StaticResource ConnectionComboBoxStyle}" ItemsSource="{Binding JLink.Interfaces}" SelectedItem="{Binding JLink.InterfaceName}" />
-                                <TextBlock Margin="18,3,6,0" VerticalAlignment="Center" Text="速度" />
-                                <TextBox Width="60" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding JLink.SpeedKHz}" ToolTip="J-Link 时钟，单位 kHz" />
-                                <ui:ToggleSwitch Margin="18,0,0,0" Content="连接后自动读取" IsChecked="{Binding JLink.AutoDetectTarget}" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,6">
-                                <TextBlock Foreground="{DynamicResource MutedTextBrush}" Text="检测到的目标" />
-                                <TextBlock Margin="0,2,0,0" Text="{Binding JLink.DetectedDeviceText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding JLink.DetectedDeviceText}" />
-                            </StackPanel>
-
-                            <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,3,8,6" VerticalAlignment="Center" Text="固件文件" />
-                            <TextBox Grid.Row="3" Grid.Column="1" Margin="0,0,8,6" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding JLink.FirmwareFile, UpdateSourceTrigger=PropertyChanged}" ToolTip="支持 .bin、.hex、.elf、.srec；BIN 文件会使用下方地址" />
-                            <Button Grid.Row="3" Grid.Column="2" Margin="0,0,0,6" Style="{StaticResource RoundedButtonStyle}" Click="OnJLinkBrowseFirmwareClick" ToolTip="选择固件文件">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <ui:SymbolIcon Symbol="FolderOpen20" Width="13" Height="13" Margin="0,0,4,0" />
-                                    <TextBlock Text="浏览" />
-                                </StackPanel>
-                            </Button>
-
-                            <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,3,8,6" VerticalAlignment="Center" Text="BIN 起始地址" />
-                            <TextBox Grid.Row="4" Grid.Column="1" Width="150" HorizontalAlignment="Left" Margin="0,0,8,6" Style="{StaticResource CompactTextBoxStyle}" Text="{Binding JLink.FlashAddressText, UpdateSourceTrigger=PropertyChanged}" ToolTip="十六进制地址，例如 0x08000000；HEX/ELF 文件忽略此项" />
-                            <TextBlock Grid.Row="4" Grid.Column="2" Margin="0,3,0,6" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="仅 .bin 使用" />
-
-                            <WrapPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,0,0,8">
-                                <ui:ToggleSwitch Margin="0,0,12,0" Content="烧录前擦除" IsChecked="{Binding JLink.EraseBeforeProgramming}" />
-                                <ui:ToggleSwitch Margin="0,0,12,0" Content="校验" IsChecked="{Binding JLink.Verify}" />
-                                <ui:ToggleSwitch Margin="0,0,12,0" Content="复位" IsChecked="{Binding JLink.ResetAfterProgramming}" />
-                                <ui:ToggleSwitch Content="运行" IsChecked="{Binding JLink.RunAfterProgramming}" />
-                            </WrapPanel>
-
-                            <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,0,0,8" Padding="8" Background="{DynamicResource PanelBackgroundBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="4">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="*" />
-                                    </Grid.RowDefinitions>
-                                    <DockPanel Grid.Row="0" Margin="0,0,0,5">
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                            <Button Margin="8,0,0,0" Padding="7,3" Style="{StaticResource RoundedButtonStyle}" Command="{Binding JLink.SelectAllSectorsCommand}" ToolTip="选择全部扇区">
-                                                <ui:SymbolIcon Symbol="ArrowReset20" Width="13" Height="13" />
-                                            </Button>
-                                            <Button Margin="5,0,0,0" Padding="7,3" Style="{StaticResource RoundedButtonStyle}" Command="{Binding JLink.ClearSectorsCommand}" ToolTip="清除扇区选择">
-                                                <ui:SymbolIcon Symbol="Dismiss20" Width="13" Height="13" />
-                                            </Button>
-                                        </StackPanel>
-                                        <TextBlock VerticalAlignment="Center" Text="Flash 扇区" />
-                                        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="{Binding JLink.SectorSelectionText}" />
-                                        <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="内核" />
-                                        <TextBlock Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding JLink.TargetCoreText}" />
-                                        <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="容量" />
-                                        <TextBlock Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding JLink.FlashSizeText}" />
-                                    </DockPanel>
-                                    <ListBox Grid.Row="1" ItemsSource="{Binding JLink.FlashSectors}" BorderThickness="0" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                        <ListBox.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel />
-                                            </ItemsPanelTemplate>
-                                        </ListBox.ItemsPanel>
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Margin="0,0,14,4" IsChecked="{Binding IsSelected}" ToolTip="{Binding AddressText}">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="{Binding Label}" />
-                                                        <TextBlock Margin="5,0,0,0" Foreground="{DynamicResource MutedTextBrush}" Text="{Binding SizeText}" />
-                                                    </StackPanel>
-                                                </CheckBox>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                </Grid>
-                            </Border>
-
-                            <Grid Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,0,0,8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <DockPanel Grid.Row="0" Margin="0,0,0,4">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                        <Button Margin="8,0,0,0" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding JLink.ProgramCommand}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <ui:SymbolIcon Symbol="DocumentArrowUp20" Width="14" Height="14" Margin="0,0,5,0" />
-                                                <TextBlock Text="开始烧录" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Margin="6,0,0,0" Style="{StaticResource RoundedButtonStyle}" Command="{Binding JLink.CancelCommand}" ToolTip="中止当前烧录">
-                                            <StackPanel Orientation="Horizontal">
-                                                <ui:SymbolIcon Symbol="Delete20" Width="14" Height="14" Margin="0,0,5,0" />
-                                                <TextBlock Text="中止" />
-                                            </StackPanel>
-                                        </Button>
-                                    </StackPanel>
-                                    <TextBlock VerticalAlignment="Center" Text="烧录进度" />
-                                    <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Text="{Binding JLink.ProgressText}" />
-                                </DockPanel>
-                                <ProgressBar Grid.Row="1" Height="14" Minimum="0" Maximum="100" Value="{Binding JLink.ProgressPercent}" IsIndeterminate="{Binding JLink.IsProgressIndeterminate}" />
-                                <Border Grid.Row="2" Margin="0,8,0,0" Background="{DynamicResource TerminalBackgroundBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="4">
-                                    <TextBox x:Name="JLinkLogTextBox"
-                                             Text="{Binding JLink.LogText, Mode=OneWay}"
-                                             TextChanged="OnJLinkLogTextChanged"
-                                             IsReadOnly="True"
-                                             AcceptsReturn="True"
-                                             BorderThickness="0"
-                                             Background="Transparent"
-                                             FontFamily="Cascadia Mono, Consolas"
-                                             FontSize="11"
-                                             Foreground="{DynamicResource TerminalTextBrush}"
-                                             Padding="8,6"
-                                             TextWrapping="NoWrap"
-                                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                             ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                        <TextBox.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem Header="复制" Command="{x:Static ApplicationCommands.Copy}" />
-                                                <MenuItem Header="全选" Command="{x:Static ApplicationCommands.SelectAll}" />
-                                            </ContextMenu>
-                                        </TextBox.ContextMenu>
-                                    </TextBox>
-                                </Border>
-                            </Grid>
-
-                            <DockPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,0,0,2">
-                                <Button DockPanel.Dock="Right" Width="26" Height="24" Padding="0" Style="{StaticResource CompactIconButtonStyle}" Command="{Binding JLink.ClearLogCommand}" ToolTip="清空日志">
-                                    <ui:SymbolIcon Symbol="Delete20" Width="13" Height="13" />
-                                </Button>
-                                <TextBlock VerticalAlignment="Center" Text="{Binding JLink.StatusText}" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
-                        </Grid>
-                    </TabItem>
-
                     <TabItem Header="PowerShell 终端" Visibility="{Binding IsPowerShellWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <Grid Margin="4" Loaded="OnPowerShellLoaded">
                             <Grid.RowDefinitions>
@@ -2140,1162 +1884,6 @@
                 </TabControl>
             </Grid>
 
-            <GridSplitter Grid.Column="3"
-                          Width="5"
-                          HorizontalAlignment="Stretch"
-                          ResizeDirection="Columns"
-                          ResizeBehavior="PreviousAndNext"
-                          Cursor="SizeWE"
-                          Background="Transparent"
-                          ShowsPreview="True"
-                          DragCompleted="OnCommandSplitterDragCompleted" />
-
-            <Border x:Name="CommandPanelBorder"
-                    Grid.Column="4"
-                    ClipToBounds="True"
-                    Background="{DynamicResource SidebarBackgroundBrush}"
-                    BorderBrush="{DynamicResource DividerBrush}"
-                    BorderThickness="1,0,0,0">
-                <Grid>
-                    <Grid x:Name="QuickCommandPanelGrid">
-                    <Grid.Style>
-                            <Style TargetType="Grid">
-                                <Setter Property="Margin" Value="8" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                 Value="Compact">
-                                        <Setter Property="Margin" Value="6" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsTftpWorkspace}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsPowerShellWorkspace}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsJLinkWorkspace}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                    </Grid.Style>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel Margin="2,0,2,8" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock VerticalAlignment="Center"
-                                   Style="{StaticResource SectionLabelStyle}"
-                                   FontSize="14"
-                                   Margin="0,0,6,3"
-                                   Text="快捷指令" />
-                        <Button Style="{StaticResource IconButtonStyle}"
-                                ToolTip="删除选中指令；勾选多项可批量删除"
-                                Command="{Binding DeleteSelectedQuickCommandsCommand}">
-                            <ui:SymbolIcon Symbol="Delete20" />
-                        </Button>
-                        <Button Style="{StaticResource IconButtonStyle}"
-                                ToolTip="新增命令"
-                                Click="OnAddQuickCommandClick">
-                            <ui:SymbolIcon Symbol="Add20" />
-                        </Button>
-                        <Button Height="24"
-                                MinHeight="24"
-                                MinWidth="52"
-                                Margin="2,0,0,0"
-                                Padding="7,2"
-                                FontSize="10"
-                                Content="AI导入"
-                                ToolTip="选择任意嵌入式工程目录，生成并复制 Codex 指令提取提示词"
-                                Click="OnAiImportClick" />
-                        <ComboBox Width="108"
-                                  Height="24"
-                                  Margin="5,0,0,0"
-                                  Padding="5,3"
-                                  FontSize="10"
-                                  VerticalContentAlignment="Stretch"
-                                  FocusVisualStyle="{x:Null}"
-                                  ItemsSource="{Binding QuickCommandDataFormats}"
-                                  SelectedItem="{Binding SelectedQuickCommandDataFormat}"
-                                  ToolTip="快捷指令发送数据格式" />
-                        <ComboBox Width="96"
-                                  Height="24"
-                                  Margin="5,0,0,0"
-                                  Padding="5,3"
-                                  FontSize="10"
-                                  VerticalContentAlignment="Stretch"
-                                  FocusVisualStyle="{x:Null}"
-                                  DisplayMemberPath="Name"
-                                  ItemsSource="{Binding QuickCommandCategories}"
-                                  SelectedItem="{Binding SelectedQuickCommandCategory}"
-                                  ToolTip="当前快捷指令库；切换工作页时会自动切换" />
-                    </StackPanel>
-
-                    <Grid Grid.Row="1" Margin="0,0,0,5">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="150" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Margin="0,0,6,0">
-                            <TextBox Height="26"
-                                     Padding="25,2,28,2"
-                                     FontSize="11"
-                                     VerticalContentAlignment="Center"
-                                     Text="{Binding QuickCommandSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="按名称或内容查找快捷命令" />
-                            <ui:SymbolIcon Margin="7,0,0,0"
-                                           HorizontalAlignment="Left"
-                                           VerticalAlignment="Center"
-                                           Symbol="Search20"
-                                           IsHitTestVisible="False" />
-                            <Button Width="24"
-                                    Height="24"
-                                    MinWidth="0"
-                                    MinHeight="0"
-                                    Margin="0,1,1,1"
-                                    Padding="0"
-                                    HorizontalAlignment="Right"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Foreground="{DynamicResource MutedTextBrush}"
-                                    ToolTip="清除快捷指令搜索"
-                                    Click="OnClearQuickCommandSearchClick">
-                                <ui:SymbolIcon Symbol="Dismiss20" Width="13" Height="13" />
-                            </Button>
-                        </Grid>
-                        <ComboBox Grid.Column="1"
-                                  Height="26"
-                                  MinHeight="26"
-                                  Padding="5,3"
-                                  FontSize="10"
-                                  VerticalContentAlignment="Stretch"
-                                  FocusVisualStyle="{x:Null}"
-                                  ItemsSource="{Binding QuickCommandSortOptions}"
-                                  SelectedItem="{Binding SelectedQuickCommandSort}"
-                                  ToolTip="快捷命令排序方式" />
-                    </Grid>
-
-
-                    <ListBox x:Name="QuickCommandsList"
-                             Grid.Row="2"
-                             ItemsSource="{Binding QuickCommandsView}"
-                             SelectedItem="{Binding SelectedQuickCommand, Mode=TwoWay}"
-                             AllowDrop="True"
-                             PreviewMouseLeftButtonDown="OnQuickCommandPreviewMouseLeftButtonDown"
-                             PreviewMouseMove="OnQuickCommandPreviewMouseMove"
-                             GiveFeedback="OnQuickCommandGiveFeedback"
-                             PreviewDragOver="OnQuickCommandDragOver"
-                             PreviewDragLeave="OnQuickCommandDragLeave"
-                             PreviewDrop="OnQuickCommandDrop"
-                              PreviewMouseWheel="OnQuickCommandsListPreviewMouseWheel"
-                              Margin="0,0,0,3"
-                              Background="{DynamicResource QuickCommandListCanvasBrush}"
-                             BorderBrush="{DynamicResource DividerBrush}"
-                             BorderThickness="1"
-                             ScrollViewer.CanContentScroll="True"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             VirtualizingPanel.CacheLength="0.5,0.5"
-                             VirtualizingPanel.CacheLengthUnit="Page"
-                             VirtualizingPanel.IsVirtualizing="True"
-                              VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                              VirtualizingPanel.ScrollUnit="Pixel"
-                              VirtualizingPanel.VirtualizationMode="Recycling">
-                        <ListBox.Style>
-                            <Style TargetType="ListBox">
-                                <Setter Property="Padding" Value="3" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                 Value="Compact">
-                                        <Setter Property="Padding" Value="2" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ListBox.Style>
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="MinHeight" Value="36" />
-                                <Setter Property="Margin" Value="0,1,18,1" />
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="BorderBrush" Value="Transparent" />
-                                <Setter Property="BorderThickness" Value="1" />
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                <Setter Property="VerticalContentAlignment" Value="Stretch" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Grid>
-                                                <Border x:Name="ItemBorder"
-                                                        Background="{TemplateBinding Background}"
-                                                        BorderBrush="{TemplateBinding BorderBrush}"
-                                                        BorderThickness="{TemplateBinding BorderThickness}"
-                                                        CornerRadius="4"
-                                                        SnapsToDevicePixels="True">
-                                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
-                                                </Border>
-                                                <Border Height="3"
-                                                        Panel.ZIndex="1000"
-                                                        VerticalAlignment="Top"
-                                                        Background="{DynamicResource ButtonForegroundBrush}"
-                                                        Visibility="{Binding IsDropTarget, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                        IsHitTestVisible="False" />
-                                                <Border Height="3"
-                                                        Panel.ZIndex="1000"
-                                                        VerticalAlignment="Bottom"
-                                                        Background="{DynamicResource ButtonForegroundBrush}"
-                                                        Visibility="{Binding IsDropTargetAfter, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                        IsHitTestVisible="False" />
-                                            </Grid>
-                                            <ControlTemplate.Triggers>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                                                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="{x:Null}" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ButtonSurfaceBrush}" />
-                                                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
-                                                </MultiDataTrigger>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ButtonSurfaceBrush}" />
-                                                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                </Trigger>
-                                                <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                                                    <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource NavigationSelectedBrush}" />
-                                                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                </DataTrigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                 Value="Compact">
-                                        <Setter Property="Margin" Value="0,1,14,1" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid MinHeight="34">
-                                    <Border Padding="2">
-                                        <Grid>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="28" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="{Binding NameColumnWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="64" />
-                                                <ColumnDefinition Width="8" />
-                                                <ColumnDefinition Width="{Binding PayloadColumnWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="56" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <CheckBox Grid.Column="0"
-                                                      Width="24"
-                                                      MinWidth="24"
-                                                      Height="24"
-                                                      Padding="0"
-                                                      HorizontalAlignment="Center"
-                                                      VerticalAlignment="Center"
-                                                      FocusVisualStyle="{x:Null}"
-                                                      IsChecked="{Binding IsSelectedForBulkDelete, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                      Checked="OnQuickCommandBulkDeleteSelectionChanged"
-                                                      Unchecked="OnQuickCommandBulkDeleteSelectionChanged"
-                                                      ToolTip="勾选后可批量删除" />
-                                            <TextBox Grid.Column="1"
-                                                     x:Name="QuickCommandNameTextBox"
-                                                     Height="24"
-                                                     Margin="0,0,2,1"
-                                                     Padding="4,2"
-                                                     FocusVisualStyle="{x:Null}"
-                                                     FontSize="11"
-                                                     FontWeight="Normal"
-                                                     VerticalContentAlignment="Center"
-                                                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                                     ToolTip="快捷命令名称" />
-                                            <Thumb Grid.Column="2"
-                                                   Width="8"
-                                                   HorizontalAlignment="Stretch"
-                                                   VerticalAlignment="Stretch"
-                                                   Cursor="SizeWE"
-                                                   DragDelta="OnQuickCommandColumnSplitterDragDelta"
-                                                   ToolTip="拖动调整本行名称与指令内容宽度">
-                                                <Thumb.Template>
-                                                    <ControlTemplate TargetType="Thumb">
-                                                        <Grid Background="Transparent">
-                                                            <Border x:Name="SplitterLine"
-                                                                    Width="1"
-                                                                    Height="18"
-                                                                    HorizontalAlignment="Center"
-                                                                    VerticalAlignment="Center"
-                                                                    Background="{DynamicResource DividerBrush}"
-                                                                    CornerRadius="1" />
-                                                        </Grid>
-                                                        <ControlTemplate.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="SplitterLine" Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                            </Trigger>
-                                                            <Trigger Property="IsDragging" Value="True">
-                                                                <Setter TargetName="SplitterLine" Property="Width" Value="2" />
-                                                                <Setter TargetName="SplitterLine" Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                            </Trigger>
-                                                        </ControlTemplate.Triggers>
-                                                    </ControlTemplate>
-                                                </Thumb.Template>
-                                             </Thumb>
-                                             <TextBox Grid.Column="3"
-                                                     x:Name="QuickCommandPayloadTextBox"
-                                                     Height="24"
-                                                     Margin="2,0,3,1"
-                                                     Padding="4,2"
-                                                     FocusVisualStyle="{x:Null}"
-                                                     FontFamily="Cascadia Mono, Consolas"
-                                                     FontSize="11"
-                                                     VerticalContentAlignment="Center"
-                                                     Text="{Binding Payload, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                      PreviewMouseLeftButtonDown="OnQuickCommandPayloadPreviewMouseLeftButtonDown"
-                                                     LostKeyboardFocus="OnQuickCommandPayloadLostKeyboardFocus"
-                                                      PreviewKeyDown="OnQuickCommandPayloadPreviewKeyDown"
-                                                      ToolTip="输入带逗号参数后按回车或离开输入框会自动生成模板；当前发送内容：{Binding Payload}" />
-                                            <Button Grid.Column="4"
-                                                     Style="{StaticResource QuickCommandActionButtonStyle}"
-                                                     ToolTip="发送"
-                                                    Command="{Binding DataContext.SendQuickCommandCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}">
-                                                <ui:SymbolIcon Symbol="Send20"
-                                                               Style="{StaticResource QuickCommandActionIconStyle}"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center" />
-                                            </Button>
-
-
-                                            <Grid Grid.Row="1"
-                                                  Grid.Column="0"
-                                                  Grid.ColumnSpan="5"
-                                                   Height="28"
-                                                  Margin="0,3,0,0"
-                                                  HorizontalAlignment="Stretch">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="54" />
-                                                    <ColumnDefinition Width="64" />
-                                                    <ColumnDefinition Width="68" />
-                                                    <ColumnDefinition Width="*" MinWidth="68" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                 <Button Grid.Column="0"
-                                                         Command="{Binding DataContext.ToggleQuickCommandPinCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        CommandParameter="{Binding}">
-                                                    <Button.Style>
-                                                         <Style TargetType="Button" BasedOn="{StaticResource QuickCommandActionButtonStyle}">
-                                                            <Setter Property="ToolTip" Value="置顶指令" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                                                                    <Setter Property="ToolTip" Value="取消置顶" />
-                                                                    <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-                                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Button.Style>
-                                                      <ui:SymbolIcon>
-                                                        <ui:SymbolIcon.Style>
-                                                            <Style TargetType="ui:SymbolIcon" BasedOn="{StaticResource QuickCommandActionIconStyle}">
-                                                                <Setter Property="Symbol" Value="Pin20" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                                                                        <Setter Property="Symbol" Value="PinOff20" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </ui:SymbolIcon.Style>
-                                                    </ui:SymbolIcon>
-                                                </Button>
-                                                <Grid Grid.Column="1" ToolTip="按指令格式下勾选表示按 HEX 字节解析；切换不会改写指令内容">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="28" />
-                                                        <ColumnDefinition Width="*" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <CheckBox Width="24"
-                                                              MinWidth="24"
-                                                              Height="24"
-                                                              Padding="0"
-                                                              HorizontalAlignment="Center"
-                                                              VerticalAlignment="Center"
-                                                              FocusVisualStyle="{x:Null}"
-                                                              IsChecked="{Binding IsHex}" />
-                                                    <TextBlock Grid.Column="1"
-                                                               VerticalAlignment="Center"
-                                                               FontSize="10"
-                                                               Foreground="{DynamicResource ButtonForegroundBrush}"
-                                                               Text="HEX"
-                                                               IsHitTestVisible="False" />
-                                                </Grid>
-                                                  <ComboBox Grid.Column="2"
-                                                          MinWidth="0"
-                                                          Style="{StaticResource ConnectionComboBoxStyle}"
-                                                          Margin="1,0"
-                                                          Padding="2,3"
-                                                          FontSize="10"
-                                                          FocusVisualStyle="{x:Null}"
-                                                          ItemsSource="{Binding DataContext.LineEndings, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                          SelectedItem="{Binding LineEnding}"
-                                                          ToolTip="行尾追加方式" />
-                                                  <ComboBox Grid.Column="3"
-                                                          MinWidth="0"
-                                                          Style="{StaticResource ConnectionComboBoxStyle}"
-                                                          Margin="1,0"
-                                                          Padding="2,3"
-                                                          FontSize="10"
-                                                          FocusVisualStyle="{x:Null}"
-                                                          ItemsSource="{Binding DataContext.ChecksumKinds, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                          SelectedItem="{Binding Checksum}"
-                                                          ToolTip="自动追加校验" />
-                                                  <StackPanel Grid.Column="4"
-                                                              Height="26"
-                                                              Margin="1,0"
-                                                              HorizontalAlignment="Left"
-                                                              VerticalAlignment="Center"
-                                                              Orientation="Horizontal">
-                                                    <TextBox Width="50"
-                                                             Height="26"
-                                                             MinHeight="0"
-                                                             Padding="0"
-                                                             FontSize="10"
-                                                             HorizontalContentAlignment="Center"
-                                                             VerticalContentAlignment="Center"
-                                                             TextAlignment="Center"
-                                                             MaxLength="5"
-                                                             Validation.ErrorTemplate="{x:Null}"
-                                                             Text="{Binding RepeatIntervalText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             LostKeyboardFocus="OnQuickCommandRepeatIntervalLostKeyboardFocus"
-                                                             ToolTip="快捷指令循环发送间隔，范围 10~60000 ms" />
-                                                    <TextBlock Margin="4,0,6,0"
-                                                               HorizontalAlignment="Left"
-                                                               VerticalAlignment="Center"
-                                                               FontSize="10"
-                                                               Foreground="{DynamicResource MutedTextBrush}"
-                                                               Text="ms" />
-                                                </StackPanel>
-                                                  <Button Grid.Column="5"
-                                                         Style="{StaticResource QuickCommandActionButtonStyle}"
-                                                        ToolTip="开始或停止快捷指令循环发送"
-                                                        ToolTipService.ShowOnDisabled="True"
-                                                        ToolTipService.InitialShowDelay="200"
-                                                        ToolTipService.ShowDuration="5000"
-                                                        Command="{Binding DataContext.ToggleQuickRepeatCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        CommandParameter="{Binding}">
-                                                    <ui:SymbolIcon>
-                                                        <ui:SymbolIcon.Style>
-                                                            <Style TargetType="ui:SymbolIcon" BasedOn="{StaticResource QuickCommandActionIconStyle}">
-                                                                <Setter Property="Symbol" Value="ArrowRepeatAll20" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsRepeating}" Value="True">
-                                                                        <Setter Property="Symbol" Value="Pause20" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </ui:SymbolIcon.Style>
-                                                    </ui:SymbolIcon>
-                                                </Button>
-                                                  <Button x:Name="QuickCommandDragHandle"
-                                                          Grid.Column="6"
-                                                         Style="{StaticResource QuickCommandActionButtonStyle}"
-                                                        Cursor="SizeAll"
-                                                        Focusable="False"
-                                                        ToolTip="按住拖动调整顺序">
-                                                     <ui:SymbolIcon Symbol="ArrowMove20"
-                                                                    Style="{StaticResource QuickCommandActionIconStyle}" />
-                                                </Button>
-                                                  <Button Grid.Column="7"
-                                                         Style="{StaticResource QuickCommandActionButtonStyle}"
-                                                        ToolTip="删除"
-                                                        Command="{Binding DataContext.DeleteQuickCommandCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        CommandParameter="{Binding}">
-                                                     <ui:SymbolIcon Symbol="Delete20"
-                                                                    Style="{StaticResource QuickCommandActionIconStyle}" />
-                                                </Button>
-                                                  <Button x:Name="QuickCommandEditorToggleButton"
-                                                           Grid.Column="8"
-                                                         Click="OnToggleQuickCommandEditorClick">
-                                                     <Button.Style>
-                                                         <Style TargetType="Button" BasedOn="{StaticResource QuickCommandActionButtonStyle}">
-                                                            <Setter Property="ToolTip" Value="展开快捷参数" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                                                                    <Setter Property="ToolTip" Value="收起快捷参数" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Button.Style>
-                                                     <ui:SymbolIcon>
-                                                         <ui:SymbolIcon.Style>
-                                                             <Style TargetType="ui:SymbolIcon" BasedOn="{StaticResource QuickCommandActionIconStyle}">
-                                                                <Setter Property="Symbol" Value="ChevronDown20" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                                                                        <Setter Property="Symbol" Value="ChevronUp20" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </ui:SymbolIcon.Style>
-                                                    </ui:SymbolIcon>
-                                                </Button>
-                                            </Grid>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-
-                        <Grid x:Name="QuickCommandEditorHost"
-                          Grid.Row="3"
-                          Margin="0,3,0,2"
-                              Height="0"
-                              MaxHeight="360"
-                          Opacity="0"
-                          Visibility="Collapsed"
-                          ClipToBounds="True"
-                          Background="{DynamicResource QuickCommandEditorBrush}"
-                          DataContext="{Binding SelectedQuickCommand}">
-                        <Border Margin="0"
-                                Background="{DynamicResource QuickCommandEditorBrush}"
-                                BorderBrush="{DynamicResource QuickCommandEditorBorderBrush}"
-                                BorderThickness="1,2,1,1"
-                                CornerRadius="7"
-                                Effect="{StaticResource QuickCommandEditorShadowEffect}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="34" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <Border Grid.Row="0"
-                                        Padding="9,0"
-                                        Background="{DynamicResource QuickCommandEditorHeaderBrush}"
-                                        BorderBrush="{DynamicResource QuickCommandEditorBorderBrush}"
-                                        BorderThickness="0,0,0,1">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock VerticalAlignment="Center"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
-                                                   Text="指令编辑" />
-                                        <TextBlock Grid.Column="1"
-                                                   Margin="9,0,0,0"
-                                                   VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource MutedTextBrush}"
-                                                   FontSize="11"
-                                                   Text="{Binding Name, StringFormat=当前：{0}}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </Border>
-                                <ScrollViewer Grid.Row="1"
-                                              Margin="0"
-                                              VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled">
-                                    <Border Margin="8,8,8,8"
-                                            Padding="0"
-                                            Background="{DynamicResource QuickCommandEditorSectionBrush}"
-                                            BorderBrush="{DynamicResource DividerBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="5">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-
-                                        <Border Padding="7,5,7,4"
-                                                BorderBrush="{DynamicResource DividerBrush}"
-                                                BorderThickness="0">
-                                            <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="60" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock VerticalAlignment="Center" FontSize="11" Text="指令模板" />
-                                            <TextBox Grid.Column="1"
-                                                     Height="24"
-                                                     Style="{StaticResource ConnectionTextBoxStyle}"
-                                                     FontFamily="Cascadia Mono, Consolas"
-                                                     FontSize="11"
-                                                     Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
-                                                     ToolTip="无变量占位符时直接发送此处输入的固定指令；变量格式为 ${name}" />
-                                            </Grid>
-                                        </Border>
-
-                                        <Border Grid.Row="1"
-                                                Padding="7,2"
-                                                BorderBrush="{DynamicResource DividerBrush}"
-                                                BorderThickness="0,0,0,1">
-                                            <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="60" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="28" />
-                                                <ColumnDefinition Width="28" />
-                                                <ColumnDefinition Width="32" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock VerticalAlignment="Top" Margin="0,9,0,0" FontSize="11" Text="变量方案" />
-                                                     <ListBox Grid.Column="1"
-                                                      Height="56"
-                                                      Margin="0,2,0,0"
-                                                     ItemsSource="{Binding VariableSets}"
-                                                     SelectedItem="{Binding SelectedVariableSet, Mode=TwoWay}"
-                                                     SelectionMode="Single"
-                                                     BorderThickness="0"
-                                                     Background="Transparent"
-                                                     PreviewMouseLeftButtonDown="OnQuickVariableSetPreviewMouseLeftButtonDown"
-                                                     PreviewMouseWheel="OnQuickVariableSetPreviewMouseWheel"
-                                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                                     ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                                                <ListBox.Template>
-                                                    <ControlTemplate TargetType="ListBox">
-                                                        <ScrollViewer Style="{StaticResource SeparatedHorizontalScrollViewerStyle}"
-                                                                      Focusable="False"
-                                                                      HorizontalScrollBarVisibility="Auto"
-                                                                      VerticalScrollBarVisibility="Disabled">
-                                                            <ItemsPresenter />
-                                                        </ScrollViewer>
-                                                    </ControlTemplate>
-                                                </ListBox.Template>
-                                                <ListBox.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top" />
-                                                    </ItemsPanelTemplate>
-                                                </ListBox.ItemsPanel>
-                                                <ListBox.ItemContainerStyle>
-                                                    <Style TargetType="ListBoxItem">
-                                                        <Setter Property="Height" Value="28" />
-                                                         <Setter Property="MinWidth" Value="64" />
-                                                         <Setter Property="Margin" Value="0,0,2,0" />
-                                                        <Setter Property="Padding" Value="2,0" />
-                                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                                        <Setter Property="VerticalContentAlignment" Value="Stretch" />
-                                                        <Setter Property="Background" Value="{DynamicResource ButtonSurfaceBrush}" />
-                                                        <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
-                                                        <Setter Property="BorderThickness" Value="1" />
-                                                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="ListBoxItem">
-                                                                    <Border x:Name="SchemeBorder"
-                                                                            Padding="{TemplateBinding Padding}"
-                                                                            Background="{TemplateBinding Background}"
-                                                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                                                            BorderThickness="{TemplateBinding BorderThickness}"
-                                                                            CornerRadius="4">
-                                                                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                                                    </Border>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="SchemeBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                                        </Trigger>
-                                                                        <Trigger Property="IsSelected" Value="True">
-                                                                            <Setter TargetName="SchemeBorder" Property="Background" Value="{DynamicResource ButtonSurfaceBrush}" />
-                                                                            <Setter TargetName="SchemeBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                                            <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundBrush}" />
-                                                                        </Trigger>
-                                                                        <DataTrigger Binding="{Binding IsRenaming}" Value="True">
-                                                                            <Setter TargetName="SchemeBorder" Property="Background" Value="{DynamicResource ButtonSurfaceBrush}" />
-                                                                            <Setter TargetName="SchemeBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                                            <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundBrush}" />
-                                                                        </DataTrigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                    </Style>
-                                                </ListBox.ItemContainerStyle>
-                                                <ListBox.ItemTemplate>
-                                                    <DataTemplate>
-                                                         <Grid MinWidth="56" Height="24">
-                                                             <TextBlock HorizontalAlignment="Center"
-                                                                        VerticalAlignment="Center"
-                                                                        FontSize="11"
-                                                                        Text="{Binding Name}"
-                                                                        TextTrimming="CharacterEllipsis"
-                                                                        ToolTip="{Binding Name}">
-                                                                <TextBlock.Style>
-                                                                    <Style TargetType="TextBlock">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding IsRenaming}" Value="True">
-                                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                            </DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </TextBlock.Style>
-                                                            </TextBlock>
-                                                            <TextBox x:Name="QuickVariableSetNameTextBox"
-                                                                      MinWidth="56"
-                                                                     Height="24"
-                                                                     Padding="4,1"
-                                                                     HorizontalContentAlignment="Center"
-                                                                     FontSize="11"
-                                                                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                                                     PreviewKeyDown="OnQuickVariableSetNamePreviewKeyDown"
-                                                                     LostKeyboardFocus="OnQuickVariableSetNameLostKeyboardFocus">
-                                                                <TextBox.Style>
-                                                                    <Style TargetType="TextBox" BasedOn="{StaticResource ConnectionTextBoxStyle}">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                        <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoftBrush}" />
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding IsRenaming}" Value="True">
-                                                                                <Setter Property="Visibility" Value="Visible" />
-                                                                            </DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </TextBox.Style>
-                                                            </TextBox>
-                                                        </Grid>
-                                                    </DataTemplate>
-                                                </ListBox.ItemTemplate>
-                                            </ListBox>
-                                            <Button Grid.Column="2"
-                                                    Style="{StaticResource CompactIconButtonStyle}"
-                                                    Margin="0"
-                                                    ToolTip="复制当前方案"
-                                                    Command="{Binding DataContext.DuplicateQuickCommandVariableSetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding SelectedVariableSet}">
-                                                <ui:SymbolIcon Symbol="Copy20" Width="14" Height="14" />
-                                            </Button>
-                                            <Button Grid.Column="3"
-                                                    Style="{StaticResource CompactIconButtonStyle}"
-                                                    Margin="0"
-                                                    ToolTip="删除当前方案；至少保留一个默认方案"
-                                                    Command="{Binding DataContext.DeleteQuickCommandVariableSetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding SelectedVariableSet}">
-                                                <ui:SymbolIcon Symbol="Delete20" Width="14" Height="14" />
-                                            </Button>
-                                            <Button Grid.Column="4"
-                                                    Style="{StaticResource CompactIconButtonStyle}"
-                                                    Width="28"
-                                                    MinWidth="0"
-                                                    Height="28"
-                                                    MinHeight="0"
-                                                    Margin="2,0"
-                                                    Command="{Binding DataContext.AddQuickCommandVariableSetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}"
-                                                    ToolTip="新建方案">
-                                                <ui:SymbolIcon Symbol="Add20" Width="14" Height="14" />
-                                            </Button>
-                                            </Grid>
-                                        </Border>
-
-                                        <Border Grid.Row="2"
-                                                Margin="8,6,8,0"
-                                                BorderBrush="{DynamicResource DividerBrush}"
-                                                BorderThickness="1">
-                                            <Grid>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="24" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-                                                <Grid Background="{DynamicResource QuickCommandEditorHeaderBrush}">
-                                                    <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="1.1*" />
-                                                    <ColumnDefinition Width="1.5*" />
-                                                    <ColumnDefinition Width="28" />
-                                                    <ColumnDefinition Width="1.1*" />
-                                                    <ColumnDefinition Width="1.5*" />
-                                                    <ColumnDefinition Width="28" />
-                                                </Grid.ColumnDefinitions>
-                                                <Border BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                        BorderThickness="1,1,1,1">
-                                                    <TextBlock Margin="6,0" VerticalAlignment="Center" FontSize="11" TextAlignment="Center" Text="变量" />
-                                                </Border>
-                                                <Border Grid.Column="1"
-                                                        BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                        BorderThickness="0,1,1,1">
-                                                    <TextBlock Margin="6,0" VerticalAlignment="Center" FontSize="11" TextAlignment="Center" Text="值" />
-                                                </Border>
-                                                <Border Grid.Column="2"
-                                                        BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                        BorderThickness="0,1,1,1" />
-                                                <Border Grid.Column="3"
-                                                        BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                        BorderThickness="0,1,1,1">
-                                                    <TextBlock Margin="6,0" VerticalAlignment="Center" FontSize="11" TextAlignment="Center" Text="变量" />
-                                                </Border>
-                                                <Border Grid.Column="4"
-                                                        BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                        BorderThickness="0,1,1,1">
-                                                    <TextBlock Margin="6,0" VerticalAlignment="Center" FontSize="11" TextAlignment="Center" Text="值" />
-                                                </Border>
-                                                <Border Grid.Column="5"
-                                                        BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                        BorderThickness="0,1,1,1" />
-                                            </Grid>
-                                            <ListBox Grid.Row="1"
-                                                      MaxHeight="116"
-                                                      ItemsSource="{Binding SelectedVariableSet.Variables}"
-                                                      BorderThickness="0"
-                                                      Background="{DynamicResource QuickCommandVariableRowBrush}"
-                                                      AlternationCount="4"
-                                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                                      ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                                <ListBox.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <UniformGrid Columns="2" />
-                                                    </ItemsPanelTemplate>
-                                                </ListBox.ItemsPanel>
-                                                <ListBox.ItemContainerStyle>
-                                                     <Style TargetType="ListBoxItem">
-                                                         <Setter Property="Padding" Value="0" />
-                                                         <Setter Property="Margin" Value="0" />
-                                                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                                         <Setter Property="Background" Value="{DynamicResource QuickCommandVariableRowBrush}" />
-                                                         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                                         <Style.Triggers>
-                                                             <Trigger Property="ItemsControl.AlternationIndex" Value="2">
-                                                                 <Setter Property="Background" Value="{DynamicResource QuickCommandVariableAlternateRowBrush}" />
-                                                             </Trigger>
-                                                             <Trigger Property="ItemsControl.AlternationIndex" Value="3">
-                                                                 <Setter Property="Background" Value="{DynamicResource QuickCommandVariableAlternateRowBrush}" />
-                                                             </Trigger>
-                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                 <Setter Property="Background" Value="{DynamicResource NavigationSelectedBrush}" />
-                                                             </Trigger>
-                                                         </Style.Triggers>
-                                                     </Style>
-                                                 </ListBox.ItemContainerStyle>
-                                                 <ListBox.ItemTemplate>
-                                                     <DataTemplate>
-                                                         <Border Background="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=Background}"
-                                                                 BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                                 BorderThickness="0,0,1,1">
-                                                         <Grid Height="30" Margin="0">
-                                                             <Grid.ColumnDefinitions>
-                                                                 <ColumnDefinition Width="*" />
-                                                                 <ColumnDefinition Width="1.35*" />
-                                                                 <ColumnDefinition Width="28" />
-                                                             </Grid.ColumnDefinitions>
-                                                             <Border BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                                     BorderThickness="0,0,1,0">
-                                                                 <TextBox Height="26"
-                                                                          Margin="2"
-                                                                          Style="{StaticResource ConnectionTextBoxStyle}"
-                                                                          FontFamily="Cascadia Mono, Consolas"
-                                                                          Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                                                          PreviewMouseLeftButtonDown="OnQuickVariablePreviewMouseLeftButtonDown" />
-                                                             </Border>
-                                                             <Border Grid.Column="1"
-                                                                     BorderBrush="{DynamicResource QuickCommandVariableGridLineBrush}"
-                                                                     BorderThickness="0,0,1,0">
-                                                                 <TextBox Height="26"
-                                                                          Margin="2"
-                                                                          Style="{StaticResource ConnectionTextBoxStyle}"
-                                                                          FontFamily="Cascadia Mono, Consolas"
-                                                                          Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                                                                          PreviewMouseLeftButtonDown="OnQuickVariablePreviewMouseLeftButtonDown" />
-                                                             </Border>
-                                                             <Button Grid.Column="2"
-                                                                     Style="{StaticResource CompactIconButtonStyle}"
-                                                                    Width="24"
-                                                                    MinWidth="0"
-                                                                    Height="26"
-                                                                    MinHeight="0"
-                                                                    Margin="2"
-                                                                    ToolTip="删除本行变量"
-                                                                    Command="{Binding DataContext.DeleteQuickCommandVariableCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                    CommandParameter="{Binding}">
-                                                                 <ui:SymbolIcon Symbol="Delete20" Width="13" Height="13" />
-                                                             </Button>
-                                                         </Grid>
-                                                         </Border>
-                                                     </DataTemplate>
-                                                 </ListBox.ItemTemplate>
-                                            </ListBox>
-                                            <TextBlock Grid.Row="1"
-                                                       Height="38"
-                                                       Padding="8,0"
-                                                       VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource MutedTextBrush}"
-                                                       FontSize="11"
-                                                       Text="当前为固定指令，发送时直接使用指令模板中的内容。">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <MultiDataTrigger>
-                                                                <MultiDataTrigger.Conditions>
-                                                                    <Condition Binding="{Binding IsDirectPayloadMode}" Value="True" />
-                                                                    <Condition Binding="{Binding HasSelectedVariables}" Value="False" />
-                                                                </MultiDataTrigger.Conditions>
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </MultiDataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            </Grid>
-                                        </Border>
-
-                                        <Button Grid.Row="3"
-                                                Margin="8,6,8,5"
-                                                Padding="5,2"
-                                                HorizontalAlignment="Left"
-                                                FontSize="11"
-                                                Command="{Binding DataContext.AddQuickCommandVariableCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding SelectedVariableSet}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <ui:SymbolIcon Symbol="Add20" Width="14" Height="14" Margin="0,0,4,0" />
-                                                <TextBlock Text="添加变量" />
-                                            </StackPanel>
-                                        </Button>
-
-                                        <Border Grid.Row="4"
-                                                Padding="8,6"
-                                                BorderBrush="{DynamicResource DividerBrush}"
-                                                BorderThickness="0">
-                                            <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="68" />
-                                                <ColumnDefinition Width="220" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock VerticalAlignment="Center" FontSize="11" Text="发送预览" />
-                                            <TextBox Grid.Column="1"
-                                                     Height="28"
-                                                     Style="{StaticResource ConnectionTextBoxStyle}"
-                                                     IsReadOnly="True"
-                                                     FontFamily="Cascadia Mono, Consolas"
-                                                     Text="{Binding ResolvedPayload, Mode=OneWay}" />
-                                            <Button Grid.Column="2"
-                                                    Width="32"
-                                                    Height="28"
-                                                    Margin="4,0,0,0"
-                                                    HorizontalAlignment="Left"
-                                                    Style="{StaticResource PrimaryButtonStyle}"
-                                                    MinWidth="0"
-                                                    Padding="0"
-                                                    ToolTip="使用此方案发送"
-                                                    Command="{Binding DataContext.SendQuickParameterCommandCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}">
-                                                <ui:SymbolIcon Symbol="Send20" Width="14" Height="14" />
-                                            </Button>
-                                            <Button Grid.Column="3"
-                                                    Width="32"
-                                                    Height="28"
-                                                    Margin="2,0,0,0"
-                                                    HorizontalAlignment="Left"
-                                                    Style="{StaticResource QuickCommandActionButtonStyle}"
-                                                    MinWidth="0"
-                                                    MinHeight="0"
-                                                    Padding="0"
-                                                    ToolTip="开始或停止快捷参数循环发送"
-                                                    ToolTipService.ShowOnDisabled="True"
-                                                    ToolTipService.InitialShowDelay="200"
-                                                    ToolTipService.ShowDuration="5000"
-                                                    Command="{Binding DataContext.ToggleQuickParameterRepeatCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}">
-                                                <ui:SymbolIcon>
-                                                    <ui:SymbolIcon.Style>
-                                                        <Style TargetType="ui:SymbolIcon" BasedOn="{StaticResource QuickCommandActionIconStyle}">
-                                                            <Setter Property="Symbol" Value="ArrowRepeatAll20" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsParameterRepeating}" Value="True">
-                                                                    <Setter Property="Symbol" Value="Pause20" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </ui:SymbolIcon.Style>
-                                                </ui:SymbolIcon>
-                                            </Button>
-                                            <TextBox Grid.Column="4"
-                                                     Width="50"
-                                                     Height="26"
-                                                     MinHeight="0"
-                                                     Margin="0"
-                                                     Padding="0"
-                                                     FontSize="10"
-                                                     HorizontalContentAlignment="Center"
-                                                     VerticalContentAlignment="Center"
-                                                     TextAlignment="Center"
-                                                     MaxLength="5"
-                                                     Validation.ErrorTemplate="{x:Null}"
-                                                     Text="{Binding ParameterRepeatIntervalText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     LostKeyboardFocus="OnQuickParameterRepeatIntervalLostKeyboardFocus"
-                                                     ToolTip="快捷参数循环发送间隔，范围 10~60000 ms" />
-                                            <TextBlock Grid.Column="5"
-                                                       Margin="4,0,6,0"
-                                                       HorizontalAlignment="Left"
-                                                       VerticalAlignment="Center"
-                                                       FontSize="10"
-                                                       Foreground="{DynamicResource MutedTextBrush}"
-                                                       Text="ms" />
-                                            </Grid>
-                                        </Border>
-                                    </Grid>
-                                    </Border>
-                                </ScrollViewer>
-                            </Grid>
-                        </Border>
-
-                        <Button x:Name="QuickCommandEditorCollapseButton"
-                                Width="52"
-                                Height="18"
-                                MinHeight="18"
-                                Padding="0"
-                                Margin="0"
-                                Panel.ZIndex="2"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Top"
-                                Style="{StaticResource RoundedButtonStyle}"
-                                ToolTip="收起指令编辑器"
-                                Click="OnCollapseQuickCommandEditorClick">
-                            <ui:SymbolIcon Symbol="ChevronDown20" Width="13" Height="13" FontSize="13" />
-                        </Button>
-                    </Grid>
-
-                    </Grid>
-
-                    <Grid Grid.Row="0"
-                          Grid.RowSpan="4"
-                          Margin="2,0,2,0"
-                          Visibility="{Binding IsTftpWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-
-                        <DockPanel Grid.Row="0" Margin="2,0,2,8">
-                            <TextBlock DockPanel.Dock="Right"
-                                       Margin="8,0,0,0"
-                                       VerticalAlignment="Center"
-                                       Foreground="{DynamicResource MutedTextBrush}"
-                                       Text="{Binding TftpClient.StatusText}"
-                                       TextTrimming="CharacterEllipsis" />
-                            <TextBlock VerticalAlignment="Center"
-                                       Style="{StaticResource SectionLabelStyle}"
-                                       FontSize="14"
-                                       Text="TFTP 配置" />
-                        </DockPanel>
-
-                        <Grid Grid.Row="1" Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="68" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="30" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" Text="文件夹地址" />
-                            <TextBox Grid.Column="1"
-                                     Margin="0,0,6,0"
-                                     Style="{StaticResource CompactTextBoxStyle}"
-                                     Text="{Binding TftpClient.LocalDirectory, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="TFTP 本地文件所在文件夹" />
-                            <Button Grid.Column="2"
-                                    Width="28"
-                                    Height="24"
-                                    Padding="0"
-                                    Style="{StaticResource CompactIconButtonStyle}"
-                                    Click="OnTftpBrowseLocalDirectoryClick"
-                                    ToolTip="选择 TFTP 文件夹">
-                                <ui:SymbolIcon Symbol="FolderOpen20" Width="14" Height="14" />
-                            </Button>
-                        </Grid>
-
-                        <Grid Grid.Row="2" Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="68" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="30" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" Text="本地文件" />
-                            <TextBox Grid.Column="1"
-                                     Margin="0,0,6,0"
-                                     Style="{StaticResource CompactTextBoxStyle}"
-                                     Text="{Binding TftpClient.LocalFile, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="上传时读取、下载时写入的本地文件" />
-                            <Button Grid.Column="2"
-                                    Width="28"
-                                    Height="24"
-                                    Padding="0"
-                                    Style="{StaticResource CompactIconButtonStyle}"
-                                    Click="OnTftpBrowseLocalFileClick"
-                                    ToolTip="选择 TFTP 本地文件">
-                                <ui:SymbolIcon Symbol="Document20" Width="14" Height="14" />
-                            </Button>
-                        </Grid>
-
-                        <Grid Grid.Row="3" Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="68" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="40" />
-                                <ColumnDefinition Width="72" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" Text="服务器 IP" />
-                            <TextBox Grid.Column="1"
-                                     Margin="0,0,8,0"
-                                     Style="{StaticResource CompactTextBoxStyle}"
-                                     Text="{Binding TftpClient.Host, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="TFTP 服务器的 IPv4 地址或主机名" />
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="端口" />
-                            <TextBox Grid.Column="3"
-                                     HorizontalContentAlignment="Center"
-                                     Style="{StaticResource CompactTextBoxStyle}"
-                                     Text="{Binding TftpClient.Port}" />
-                        </Grid>
-
-                        <Grid Grid.Row="4" Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="68" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" Text="远程文件" />
-                            <TextBox Grid.Column="1"
-                                     Style="{StaticResource CompactTextBoxStyle}"
-                                     Text="{Binding TftpClient.RemoteFile, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="TFTP 服务器上的文件名" />
-                        </Grid>
-
-                        <Grid Grid.Row="5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="68" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" Text="块大小" />
-                            <ComboBox Grid.Column="1"
-                                      Width="150"
-                                      HorizontalAlignment="Left"
-                                      Style="{StaticResource ConnectionComboBoxStyle}"
-                                      ItemsSource="{Binding TftpClient.BlockSizes}"
-                                      SelectedItem="{Binding TftpClient.SelectedBlockSize}"
-                                      DisplayMemberPath="Name" />
-                        </Grid>
-                    </Grid>
-
-                </Grid>
-            </Border>
         </Grid>
 
         <Border Grid.Row="3"
@@ -3305,11 +1893,17 @@
                 BorderThickness="0,1,0,0">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource RoundedButtonStyle}" Height="20" MinHeight="0" Padding="5,0" Content="停止任务" Command="{Binding CancelOperationCommand}" Visibility="{Binding OperationActive,Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                    <TextBlock Margin="6,0" FontSize="11" Text="{Binding ConnectionDuration}"/>
+                    <TextBlock Margin="6,0" FontSize="11" Text="{Binding DropStatus}" MaxWidth="235" TextTrimming="CharacterEllipsis" ToolTip="{Binding DropStatus}">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding HasDrops}" Value="True"><Setter Property="Foreground" Value="OrangeRed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                    <Button Style="{StaticResource RoundedButtonStyle}" Height="20" MinHeight="0" Padding="5,0" Content="清零" Command="{Binding ResetCountersCommand}"/>
                     <TextBlock Margin="10,0" FontSize="11" Foreground="{DynamicResource ButtonForegroundBrush}" Text="{Binding RateText}" />
                     <TextBlock Margin="10,0" FontSize="11" Foreground="{DynamicResource ReceiveBrush}" Text="{Binding ReceivedBytes, StringFormat=RX {0:N0}}" />
                     <TextBlock Margin="10,0" FontSize="11" Foreground="{DynamicResource SendBrush}" Text="{Binding SentBytes, StringFormat=TX {0:N0}}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <DockPanel VerticalAlignment="Center">
                     <Ellipse Width="7" Height="7" Margin="0,0,6,0">
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
@@ -3322,8 +1916,8 @@
                             </Style>
                         </Ellipse.Style>
                     </Ellipse>
-                    <TextBlock FontSize="11" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                    <TextBlock FontSize="11" ToolTip="{Binding StatusText}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
             </DockPanel>
         </Border>
 

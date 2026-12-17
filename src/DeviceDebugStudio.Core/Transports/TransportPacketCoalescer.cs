@@ -33,8 +33,19 @@ public static class TransportPacketCoalescer
         }
 
         int pendingStart = packets.Count - 1;
-        while (pendingStart > 0)
+        long bytes = last.Data.Length;
+        // A continuous stream may never reach the idle gap.
+        while (true)
         {
+            if (bytes >= 256 * 1024 || pendingStart < packets.Count - 4096
+                || GetElapsedToNow(packets[pendingStart], now, nowArrivalTimestamp) >= TimeSpan.FromMilliseconds(100))
+            {
+                return packets.Count;
+            }
+            if (pendingStart == 0)
+            {
+                break;
+            }
             TransportPacket previous = packets[pendingStart - 1];
             TransportPacket current = packets[pendingStart];
             TimeSpan gap = GetElapsed(previous, current);
@@ -47,6 +58,7 @@ public static class TransportPacketCoalescer
                 break;
             }
             pendingStart--;
+            bytes += previous.Data.Length;
         }
 
         return pendingStart;
@@ -61,56 +73,56 @@ public static class TransportPacketCoalescer
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumBatchBytes, 1);
 
         List<TransportPacket> result = [];
-        TransportPacket? pending = null;
-        TransportPacket? lastReceived = null;
-
+        List<TransportPacket> run = [];
+        int bytes = 0;
         foreach (TransportPacket packet in packets)
         {
-            if (packet.Direction == PacketDirection.Receive && packet.Message is null)
+            if (packet.Direction != PacketDirection.Receive || packet.Message is not null)
             {
-                TimeSpan gap = lastReceived is null ? TimeSpan.Zero : GetElapsed(lastReceived, packet);
-                bool canMerge = pending is not null
-                    && gap >= TimeSpan.Zero
-                    && gap <= maximumGap
-                    && string.Equals(pending.Endpoint, packet.Endpoint, StringComparison.Ordinal)
-                    && pending.Data.Length + packet.Data.Length <= maximumBatchBytes;
-
-                if (canMerge)
-                {
-                    byte[] merged = new byte[pending!.Data.Length + packet.Data.Length];
-                    pending.Data.CopyTo(merged, 0);
-                    packet.Data.CopyTo(merged, pending.Data.Length);
-                    pending = pending with
-                    {
-                        Data = merged,
-                        EndTimestamp = packet.EndTimestamp,
-                        EndArrivalTimestamp = packet.EndArrivalTimestamp
-                    };
-                }
-                else
-                {
-                    FlushPending();
-                    pending = packet;
-                }
-
-                lastReceived = packet;
+                Flush();
+                result.Add(packet);
                 continue;
             }
-
-            FlushPending();
-            result.Add(packet);
+            if (run.Count > 0)
+            {
+                TimeSpan gap = GetElapsed(run[^1], packet);
+                if (gap < TimeSpan.Zero || gap > maximumGap || run[^1].Endpoint != packet.Endpoint
+                    || packet.Data.Length > maximumBatchBytes - bytes)
+                {
+                    Flush();
+                }
+            }
+            run.Add(packet);
+            bytes += packet.Data.Length;
         }
-
-        FlushPending();
+        Flush();
         return result;
 
-        void FlushPending()
+        void Flush()
         {
-            if (pending is not null)
+            if (run.Count == 0) return;
+            if (run.Count == 1)
             {
-                result.Add(pending);
-                pending = null;
+                result.Add(run[0]);
             }
+            else
+            {
+                byte[] merged = new byte[bytes];
+                int offset = 0;
+                foreach (TransportPacket item in run)
+                {
+                    item.Data.CopyTo(merged, offset);
+                    offset += item.Data.Length;
+                }
+                result.Add(run[0] with
+                {
+                    Data = merged,
+                    EndTimestamp = run[^1].EndTimestamp,
+                    EndArrivalTimestamp = run[^1].EndArrivalTimestamp
+                });
+            }
+            run.Clear();
+            bytes = 0;
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DeviceDebugStudio.Core.Profiles;
 
 namespace DeviceDebugStudio.Infrastructure.Persistence;
 
@@ -19,11 +20,39 @@ internal static class DeviceProfileJsonSerializer
         PropertyNameCaseInsensitive = true,
         Converters =
         {
+            new ProfileEnumConverter<WorkspaceMode>(WorkspaceMode.Serial, "Modbus", "3", "JLink", "6"),
+            new ProfileEnumConverter<QuickCommandCategory>(QuickCommandCategory.Serial, "Modbus", "3"),
             new JsonStringEnumConverter(),
             new LenientNullableGuidConverter(),
             new LenientNullableDateTimeOffsetConverter()
         }
     };
+
+    // 旧配置可能使用名称或数字。只迁移已移除的选项，保留原始快捷命令。
+    private sealed class ProfileEnumConverter<T>(T fallback, params string[] retiredValues) : JsonConverter<T>
+        where T : struct, Enum
+    {
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            string? text = reader.TokenType switch
+            {
+                JsonTokenType.String => reader.GetString()?.Trim(),
+                JsonTokenType.Number when reader.TryGetInt32(out int number) => number.ToString(CultureInfo.InvariantCulture),
+                _ => throw new JsonException()
+            };
+            if (retiredValues.Contains(text, StringComparer.OrdinalIgnoreCase))
+            {
+                return fallback;
+            }
+
+            return Enum.TryParse(text, ignoreCase: true, out T value) && Enum.IsDefined(value)
+                ? value
+                : throw new JsonException($"未知的 {typeof(T).Name} 值：{text}");
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.ToString());
+    }
 
     /// <summary>
     /// 可空 GUID 容错转换器，将空字符串按 null 处理，兼容外部或 AI 生成配置

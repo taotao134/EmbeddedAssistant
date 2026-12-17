@@ -6,6 +6,21 @@ namespace DeviceDebugStudio.Tests;
 public sealed class TransportPacketCoalescerTests
 {
     [Fact]
+    public void ContinuousStreamFlushesBeforeIdleAndCopiesOnce()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var packets = Enumerable.Range(0, 4096).Select(i => new TransportPacket(
+            now.AddMilliseconds(i - 4096), PacketDirection.Receive, new byte[64], "COM4")).ToArray();
+        var gap = TimeSpan.FromMilliseconds(20);
+        Assert.Equal(packets.Length, TransportPacketCoalescer.GetReadyPrefixCount(packets, now, gap));
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        var result = TransportPacketCoalescer.CoalesceAdjacentReceives(packets, gap);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+        Assert.Equal(256 * 1024, Assert.Single(result).Data.Length);
+        Assert.True(allocated < 2 * 1024 * 1024);
+    }
+
+    [Fact]
     public void GetReadyPrefixCount_HoldsTrailingReceiveUntilIdleGapExpires()
     {
         DateTimeOffset startedAt = DateTimeOffset.UtcNow;

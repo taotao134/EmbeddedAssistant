@@ -94,6 +94,48 @@ public sealed class ProfileAndImportTests
         Assert.False(defaults.DebugLoggingEnabled);
     }
 
+    [Theory]
+    [InlineData("\"JLink\"", "\"Modbus\"", WorkspaceMode.Serial, QuickCommandCategory.Serial)]
+    [InlineData("\"Modbus\"", "3", WorkspaceMode.Serial, QuickCommandCategory.Serial)]
+    [InlineData("6", "4", WorkspaceMode.Serial, QuickCommandCategory.Sscom)]
+    [InlineData("3", "\"Tcp\"", WorkspaceMode.Serial, QuickCommandCategory.Tcp)]
+    [InlineData("4", "4", WorkspaceMode.Tftp, QuickCommandCategory.Sscom)]
+    [InlineData("5", "2", WorkspaceMode.PowerShell, QuickCommandCategory.Bluetooth)]
+    public async Task LegacyProfilePreservesCommandsAndExistingEnumValues(
+        string mode, string category, WorkspaceMode expectedMode, QuickCommandCategory expectedCategory)
+    {
+        string directory = CreateTemporaryDirectory();
+        try
+        {
+            string path = Path.Combine(directory, "legacy.json");
+            await File.WriteAllTextAsync(path, $$"""
+                {
+                  "WorkspaceMode": {{mode}},
+                  "JLink": { "Device": "old" },
+                  "CommandGroups": [
+                    { "Category": {{category}}, "Commands": [{ "Payload": "01 02", "IsHex": true }] }
+                  ]
+                }
+                """);
+            DeviceProfileFileService service = new();
+            DeviceProfile profile = await service.ImportAsync(path);
+            Assert.Equal(expectedMode, profile.WorkspaceMode);
+            QuickCommandGroup group = Assert.Single(profile.CommandGroups);
+            Assert.Equal(expectedCategory, group.Category);
+            Assert.Equal("01 02", Assert.Single(group.Commands).Payload);
+
+            await service.ExportAsync(profile, path);
+            using JsonDocument saved = JsonDocument.Parse(await File.ReadAllTextAsync(path));
+            Assert.False(saved.RootElement.TryGetProperty("JLink", out _));
+            Assert.Equal(expectedMode.ToString(), saved.RootElement.GetProperty("WorkspaceMode").GetString());
+            Assert.Equal(expectedCategory.ToString(), saved.RootElement.GetProperty("CommandGroups")[0].GetProperty("Category").GetString());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task ProfileStoreRoundTripsPolymorphicTransportSettings()
     {
@@ -680,7 +722,9 @@ public sealed class ProfileAndImportTests
         LegacyImportResult result = await new LegacyConfigImporter().ImportDirectoryAsync(root);
         DeviceProfile[] sscomProfiles = result.Profiles.Where(profile => profile.Description.Contains("SSCOM", StringComparison.Ordinal)).ToArray();
 
-        Assert.Equal(expectedCounts.Count, sscomProfiles.Length);
+        Assert.Equal(
+            sourceTimes.Keys.Select(path => Directory.GetParent(path)!.Name).Order(StringComparer.Ordinal),
+            sscomProfiles.Select(profile => profile.Name).Order(StringComparer.Ordinal));
         foreach ((string name, int expected) in expectedCounts)
         {
             DeviceProfile profile = Assert.Single(sscomProfiles, item => item.Name == name);

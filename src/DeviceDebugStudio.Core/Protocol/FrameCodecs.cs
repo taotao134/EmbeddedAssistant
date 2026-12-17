@@ -109,11 +109,13 @@ public sealed class FixedLengthFrameCodec(int frameLength) : IFrameCodec
     {
         _buffer.AddRange(data.ToArray());
         List<byte[]> frames = [];
-        while (_buffer.Count >= _frameLength)
+        int consumed = 0;
+        while (_buffer.Count - consumed >= _frameLength)
         {
-            frames.Add(_buffer.GetRange(0, _frameLength).ToArray());
-            _buffer.RemoveRange(0, _frameLength);
+            frames.Add(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_buffer).Slice(consumed, _frameLength).ToArray());
+            consumed += _frameLength;
         }
+        if (consumed > 0) _buffer.RemoveRange(0, consumed);
 
         return frames;
     }
@@ -146,7 +148,7 @@ public sealed class LengthFieldFrameCodec(
 
     public IReadOnlyList<byte[]> Push(ReadOnlySpan<byte> data, DateTimeOffset timestamp)
     {
-        if (lengthOffset < 0 || lengthSize is < 1 or > 4)
+        if (lengthOffset < 0 || lengthSize is < 1 or > 4 || lengthOffset > maximumFrameLength - lengthSize)
         {
             throw new InvalidOperationException("长度字段参数无效。 ");
         }
@@ -157,7 +159,8 @@ public sealed class LengthFieldFrameCodec(
         while (_buffer.Count >= headerLength)
         {
             int payloadLength = ReadLength(_buffer, lengthOffset, lengthSize, littleEndian);
-            int frameLength = headerLength + payloadLength + lengthAdjustment;
+            long total = (long)headerLength + (uint)payloadLength + lengthAdjustment;
+            int frameLength = total > int.MaxValue || total < 0 ? -1 : (int)total;
             if (frameLength < headerLength || frameLength > maximumFrameLength)
             {
                 _buffer.Clear();

@@ -10,6 +10,29 @@ namespace DeviceDebugStudio.Tests;
 public sealed class QuickCommandInteractionTests
 {
     [Fact]
+    public async Task TerminalOptionsValidateBeforeApplyingAndPreviewUsesActualEncoding()
+    {
+        string directory = CreateTemporaryDirectory();
+        using OnlineUpdateService update = new(currentVersion: new Version(1, 0, 0));
+        await using var vm = CreateViewModel(directory, update);
+        Assert.False(vm.AutoReconnect);
+        Assert.False(vm.AnsiResponses);
+        vm.SendText = "AT";
+        vm.SelectedLineEnding = "CRLF";
+        Assert.Contains("41 54 0D 0A", vm.PreviewPayload());
+        vm.FrameTemplateJson = """{"Mode":"LengthField","LengthSize":5}""";
+        vm.ApplyFrameTemplateCommand.Execute(null);
+        Assert.Contains("无效", vm.StatusText);
+        Assert.Equal(FramingMode.Raw, vm.SelectedFramingMode);
+        vm.SelectedFramingMode = FramingMode.Delimiter;
+        vm.DelimiterHex = "ZZ";
+        vm.ApplyFramingOptionsCommand.Execute(null);
+        Assert.Contains("无效", vm.StatusText);
+        await vm.DisposeAsync();
+        Directory.Delete(directory, true);
+    }
+
+    [Fact]
     public void EmptyTemplateUsesDirectPayloadForSchemePreview()
     {
         QuickCommandItemViewModel command = new(new QuickCommand

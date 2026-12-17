@@ -37,7 +37,7 @@ public sealed partial class SqliteCaptureStore(string? captureDirectory = null) 
             safeName = "Session";
         }
 
-        FilePath = Path.Combine(_captureDirectory, $"{DateTime.Now:yyyyMMdd_HHmmss}_{safeName}.db");
+        FilePath = Path.Combine(_captureDirectory, $"{DateTime.Now:yyyyMMdd_HHmmss_fff}_{safeName}_{Guid.NewGuid():N}.db");
         _channel = Channel.CreateBounded<TransportPacket>(new BoundedChannelOptions(CaptureQueueCapacity)
         {
             FullMode = BoundedChannelFullMode.Wait,

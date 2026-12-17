@@ -7,7 +7,6 @@
 | WPF-UI | MIT |
 | CommunityToolkit.Mvvm | MIT |
 | ScottPlot | MIT |
-| NModbus | MIT |
 | Microsoft.Data.Sqlite | MIT |
 | Serilog.Sinks.File | Apache-2.0 |
 | xUnit | Apache-2.0 |

@@ -71,10 +71,10 @@ public sealed record TerminalRecordItem(
             return SeparatorGapText.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
         }
 
-        return TimeText.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+        return (char.IsAsciiDigit(searchText[0]) || searchText[0] is ':' or '.' or '-') && (TimeText.Contains(searchText, StringComparison.OrdinalIgnoreCase)
             || Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)
                 .Contains(searchText, StringComparison.OrdinalIgnoreCase)
-            || Size.ToString(CultureInfo.InvariantCulture).Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            || Size.ToString(CultureInfo.InvariantCulture).Contains(searchText, StringComparison.OrdinalIgnoreCase))
             || GetDisplayContent(displayHex).Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
             || Endpoint.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
             || GetDirectionSearchText().Contains(searchText, StringComparison.CurrentCultureIgnoreCase);

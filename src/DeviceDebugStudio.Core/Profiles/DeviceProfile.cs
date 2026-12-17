@@ -8,10 +8,8 @@ public enum WorkspaceMode
     Serial,
     Network,
     Bluetooth,
-    Modbus,
-    Tftp,
-    PowerShell,
-    JLink
+    Tftp = 4,
+    PowerShell = 5
 }
 
 public enum QuickCommandCategory
@@ -19,8 +17,7 @@ public enum QuickCommandCategory
     Serial,
     Tcp,
     Bluetooth,
-    Modbus,
-    Sscom
+    Sscom = 4
 }
 
 public sealed record DeviceProfile
@@ -35,7 +32,6 @@ public sealed record DeviceProfile
     public TransportSettings Transport { get; init; } = new SerialTransportSettings();
     public TerminalPreferences Terminal { get; init; } = new();
     public TftpPreferences Tftp { get; init; } = new();
-    public JLinkPreferences JLink { get; init; } = new();
     public List<QuickCommandGroup> CommandGroups { get; init; } = [];
     public FrameTemplate FrameTemplate { get; init; } = new();
     public List<FrameTemplate> FrameTemplates { get; init; } = [];
@@ -53,35 +49,14 @@ public sealed record TftpPreferences
     public int BlockSize { get; init; } = 512;
 }
 
-public sealed record JLinkPreferences
-{
-    public string ExecutablePath { get; init; } = string.Empty;
-    public string Device { get; init; } = "STM32F103C8";
-    public bool AutoDetectTarget { get; init; } = true;
-    public string InterfaceName { get; init; } = "SWD";
-    public int SpeedKHz { get; init; } = 4000;
-    public string FirmwareFile { get; init; } = string.Empty;
-    public uint FlashAddress { get; init; } = 0x0800_0000;
-    public bool EraseBeforeProgramming { get; init; } = true;
-    public List<JLinkEraseRangePreference>? EraseRanges { get; init; }
-    public bool Verify { get; init; } = true;
-    public bool ResetAfterProgramming { get; init; } = true;
-    public bool RunAfterProgramming { get; init; } = true;
-}
-
-public sealed record JLinkEraseRangePreference
-{
-    public uint StartAddress { get; init; }
-    public uint EndAddressExclusive { get; init; }
-    public bool Selected { get; init; } = true;
-}
-
 public sealed record TerminalPreferences
 {
     public string EncodingName { get; init; } = "UTF-8";
     public string QuickCommandDataFormat { get; init; } = "按指令";
     public bool SendAsHex { get; init; }
     public bool ReceiveAsHex { get; init; }
+    public bool AutoReconnect { get; init; }
+    public bool AnsiResponses { get; init; }
     public bool ShowTimestamp { get; init; } = true;
     public string LineEnding { get; init; } = "CRLF";
     public int SendRepeatIntervalMs { get; init; } = 1000;

@@ -2,6 +2,9 @@ using System.Text.Json;
 
 namespace DeviceDebugStudio.Infrastructure.Persistence;
 
+public sealed record WindowLayout(double Left, double Top, double Width, double Height, bool Maximized,
+    bool DeviceOpen, double DeviceWidth, double SendHeight, bool CompactSend, bool AutoHide, double FrameEditorWidth);
+
 public sealed record AppSettings
 {
     public const string DefaultGitHubRepository = "taotao134/EmbeddedAssistant";
@@ -18,6 +21,7 @@ public sealed record AppSettings
     public const string DefaultTerminalSeparatorStyle = "-";
     public const string DefaultTerminalSeparatorColor = "#6F7A74";
 
+    public WindowLayout? Layout { get; init; }
     public string ProfileDirectory { get; init; } = AppPaths.ProfilesDirectory;
     public Guid? SelectedProfileId { get; init; }
     public Dictionary<Guid, string> ImportedProfileSourcePaths { get; init; } = [];

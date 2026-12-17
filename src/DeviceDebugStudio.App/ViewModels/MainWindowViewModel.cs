@@ -21,7 +21,6 @@ using DeviceDebugStudio.Core.Terminal;
 using DeviceDebugStudio.Core.Transports;
 using DeviceDebugStudio.Infrastructure.Import;
 using DeviceDebugStudio.Infrastructure.Persistence;
-using DeviceDebugStudio.Infrastructure.Programming;
 using DeviceDebugStudio.Infrastructure.Transports;
 using DeviceDebugStudio.Infrastructure.Updates;
 using Serilog;
@@ -60,11 +59,11 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private readonly BleDiscoveryService _bleDiscovery;
     private readonly BleGattBrowserService _bleGattBrowser;
     private readonly ConcurrentQueue<TransportPacket> _pendingTerminal = new();
-    private readonly List<TransportPacket> _serialTerminalBuffer = [];
+    private List<TransportPacket> _serialTerminalBuffer = [];
     private readonly TerminalWaveSeparatorTracker _terminalWaveSeparatorTracker = new();
-    private readonly AnsiTerminalSession _ansiTerminal = new();
+    private AnsiTerminalSession _ansiTerminal = new();
     private readonly ConcurrentQueue<FrameRecordItem> _pendingFrames = new();
-    private readonly ConcurrentQueue<double> _pendingChartValues = new();
+    private readonly ConcurrentQueue<ChartSample> _pendingChartValues = new();
     private readonly object _transportDiagnosticLogLock = new();
     private readonly SemaphoreSlim _captureConfigurationLock = new(1, 1);
     private readonly object _captureConfigurationGate = new();
@@ -79,16 +78,13 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private readonly DispatcherTimer _profileSaveTimer;
     private readonly DispatcherTimer _appSettingsSaveTimer;
     private readonly JsonSerializerOptions _jsonOptions;
-    private readonly ModbusSlaveSimulator _modbusSlave = new();
     private CommunicationSession? _session;
     private CancellationTokenSource? _consumeCancellation;
     private Task? _consumeTask;
-    private IFrameCodec _frameCodec = new RawFrameCodec();
     private FrameTemplate _frameTemplate = new();
     private List<FrameTemplate> _frameTemplates = [new()];
     private long _rxTotal;
     private long _txTotal;
-    private long _lastRateBytes;
     private DateTimeOffset _lastRateTimestamp = DateTimeOffset.Now;
     private DateTimeOffset _transportDiagnosticWindowStart = DateTimeOffset.MinValue;
     private DateTimeOffset _nextPortRefresh = DateTimeOffset.Now.AddSeconds(2);
@@ -109,10 +105,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private bool _systemSuspended;
     private CancellationTokenSource? _connectionAttemptCancellation;
     private CancellationTokenSource? _baudRateHotSwitchCancellation;
-    private Decoder? _receiveDecoder;
-    private string _decoderEncodingName = string.Empty;
-    private DateTimeOffset _lastFrameInput;
-    private bool _idleGapFlushed = true;
     private bool _suppressProfileSelection;
     private bool _replacingQuickCommands;
     private bool _switchingQuickCommandCategory;
@@ -121,7 +113,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private bool _loadingTerminalDisplaySettings;
     private DeviceProfile? _activeProfile;
     private Task _lastProfileSaveTask = Task.CompletedTask;
-    private long _profileSaveRevision;
     private int _sendCommandAvailabilityRefreshPending;
     private Task _lastAppSettingsSaveTask = Task.CompletedTask;
     private Task _captureConfigurationTask = Task.CompletedTask;
@@ -149,7 +140,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         _bleDiscovery = bleDiscovery;
         _bleGattBrowser = bleGattBrowser;
         TftpClient.PreferencesChanged += OnTftpPreferencesChanged;
-        JLink.PreferencesChanged += OnJLinkPreferencesChanged;
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         selectedTransportOption = TransportOptions[0];
         selectedWorkspaceMode = WorkspaceModes[0];
@@ -162,7 +152,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         selectedSendChecksum = ChecksumKind.None;
         selectedFramingMode = FramingMode.Raw;
         frameTemplateJson = SerializeTemplate(_frameTemplate);
-        selectedModbusFunction = "03 读保持寄存器";
 
         _jsonOptions = new JsonSerializerOptions
         {
@@ -206,20 +195,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         QuickCommandsView.Filter = FilterQuickCommand;
         QuickCommands.CollectionChanged += OnQuickCommandsCollectionChanged;
         ApplyQuickCommandSort();
-
-        for (ushort address = 0; address < 32; address++)
-        {
-            ModbusRegisterItem item = new(address);
-            item.PropertyChanged += (_, args) =>
-            {
-                if (args.PropertyName == nameof(ModbusRegisterItem.Value))
-                {
-                    _modbusSlave.SetHoldingRegister(item.Address, item.Value);
-                }
-            };
-            ModbusRegisters.Add(item);
-        }
-
     }
 
     public IReadOnlyList<TransportOption> TransportOptions { get; } =
@@ -236,9 +211,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         new(WorkspaceMode.Serial, "串口"),
         new(WorkspaceMode.Network, "TCP / UDP"),
         new(WorkspaceMode.Bluetooth, "蓝牙"),
-        new(WorkspaceMode.Modbus, "Modbus"),
         new(WorkspaceMode.Tftp, "TFTP"),
-        new(WorkspaceMode.JLink, "J-Link 烧录"),
         new(WorkspaceMode.PowerShell, "PowerShell")
     ];
 
@@ -247,7 +220,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         new(QuickCommandCategory.Serial, "串口"),
         new(QuickCommandCategory.Tcp, "TCP / UDP"),
         new(QuickCommandCategory.Bluetooth, "蓝牙"),
-        new(QuickCommandCategory.Modbus, "Modbus"),
         new(QuickCommandCategory.Sscom, "SSCOM")
     ];
 
@@ -275,11 +247,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         new(FramingMode.LengthField, "长度字段", "按帧内长度字段计算整帧。"),
         new(FramingMode.IdleGap, "空闲间隔", "接收间隔超过设定时间结束上一帧。")
     ];
-    public IReadOnlyList<string> ModbusFunctions { get; } =
-    [
-        "01 读线圈", "02 读离散输入", "03 读保持寄存器", "04 读输入寄存器",
-        "05 写单线圈", "06 写单寄存器", "0F 写多线圈", "10 写多寄存器"
-    ];
 
     public string ApplicationVersionText => $"v{_updateService.CurrentVersion.ToString(3)}";
 
@@ -293,9 +260,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     public ObservableCollection<ColorPaletteItem> TerminalTextPalette { get; } = [];
     public ObservableCollection<ColorPaletteItem> TerminalBackgroundPalette { get; } = [];
     public ICollectionView QuickCommandsView { get; }
-    public ObservableCollection<ModbusRegisterItem> ModbusRegisters { get; } = [];
     public TftpClientViewModel TftpClient { get; } = new();
-    public JLinkProgrammerViewModel JLink { get; } = new();
     public PowerShellViewModel PowerShell { get; } = new();
     public AnsiTerminalSession AnsiTerminal => _ansiTerminal;
     public int SelectedProfileDeleteCount => SelectedProfile is null
@@ -303,7 +268,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         : GetSelectedProfileDeleteTargets(SelectedProfile).Length;
 
     public event Action<int>? RecordsAppended;
-    public event Action<double>? ChartValueAdded;
     public event Action<UpdateCheckResult>? UpdateAvailable;
     public event Action? AnsiTerminalReset;
 
@@ -419,7 +383,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private string statusText = "就绪";
 
     [ObservableProperty]
-    private string rateText = "0 B/s";
+    private string rateText = "RX 0 B/s   TX 0 B/s";
 
     [ObservableProperty]
     private long receivedBytes;
@@ -542,28 +506,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty]
     private string chartValuePattern = @"[-+]?\d+(?:\.\d+)?";
 
-    [ObservableProperty]
-    private int modbusUnitId = 1;
-
-    [ObservableProperty]
-    private string selectedModbusFunction;
-
-    [ObservableProperty]
-    private int modbusAddress;
-
-    [ObservableProperty]
-    private int modbusQuantityOrValue = 1;
-
-    [ObservableProperty]
-    private string modbusValues = string.Empty;
-
-    [ObservableProperty]
-    private int modbusTransactionId = 1;
-
-    [ObservableProperty]
-    private bool modbusSlaveEnabled;
-
-    public string ConnectionButtonText => SelectedTransportKind == TransportKind.TcpServer
+    public string ConnectionButtonText => _retryPending ? "取消重连" : SelectedTransportKind == TransportKind.TcpServer
         ? IsConnected ? "停止监听" : _connectionDesired ? "正在监听…" : "开始监听"
         : IsConnected ? "断开" : _connectionDesired ? "正在连接…" : "连接";
     public string DiagnosticsDirectory => AppPaths.DiagnosticsDirectory;
@@ -596,25 +539,23 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     public bool IsSerialWorkspace => SelectedWorkspaceMode.Mode == WorkspaceMode.Serial;
     public bool IsNetworkWorkspace => SelectedWorkspaceMode.Mode == WorkspaceMode.Network;
     public bool IsBluetoothWorkspace => SelectedWorkspaceMode.Mode == WorkspaceMode.Bluetooth;
-    public bool IsModbusWorkspace => SelectedWorkspaceMode.Mode == WorkspaceMode.Modbus;
     public bool IsTftpWorkspace => SelectedWorkspaceMode.Mode == WorkspaceMode.Tftp;
-    public bool IsJLinkWorkspace => SelectedWorkspaceMode.Mode == WorkspaceMode.JLink;
     public bool IsPowerShellWorkspace => SelectedWorkspaceMode.Mode == WorkspaceMode.PowerShell;
     public bool IsFrameWorkspaceVisible => SelectedWorkspaceMode.Mode is WorkspaceMode.Serial or WorkspaceMode.Network;
     public bool IsChartWorkspaceVisible => SelectedWorkspaceMode.Mode is WorkspaceMode.Serial or WorkspaceMode.Network or WorkspaceMode.Bluetooth;
-    public string TerminalTabHeader => IsModbusWorkspace
-        ? "通信记录"
-        : SelectedTransportKind switch
-        {
-            TransportKind.BleGatt => "BLE 终端",
-            TransportKind.Serial => "串口终端",
-            TransportKind.TcpClient or TransportKind.TcpServer or TransportKind.Udp => "网络终端",
-            _ => "终端"
-        };
+    public string TerminalTabHeader => SelectedTransportKind switch
+    {
+        TransportKind.BleGatt => "BLE 终端",
+        TransportKind.Serial => "串口终端",
+        TransportKind.TcpClient or TransportKind.TcpServer or TransportKind.Udp => "网络终端",
+        _ => "终端"
+    };
 
     public async Task InitializeAsync(AppSettings? startupSettings = null)
     {
         AppSettings settings = startupSettings ?? await _appSettingsStore.LoadAsync().ConfigureAwait(true);
+        Layout = settings.Layout;
+        OnPropertyChanged(nameof(Layout));
         string previousProfileDirectory = settings.ProfileDirectory;
         _profileStore.SetDirectory(AppPaths.ProfilesDirectory);
         if (TryNormalizeDirectory(previousProfileDirectory, out string sourceDirectory)
@@ -1014,67 +955,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         StatusText = $"设备配置已导出：{path}";
     }
 
-    public async Task OpenCaptureAsync(string path)
-    {
-        IsBusy = true;
-        StatusText = "正在打开捕获数据库…";
-        try
-        {
-            CaptureOpenResult result = await _captureFileReader.ReadAsync(path).ConfigureAwait(true);
-            TerminalRecords.Clear();
-            _terminalWaveSeparatorTracker.Reset();
-            List<TerminalRecordItem> batch = new(1000);
-            foreach (TransportPacket packet in result.Packets)
-            {
-                AppendFormattedPacket(batch, packet);
-                if (batch.Count >= 1000)
-                {
-                    TerminalRecords.AddRange(batch);
-                    batch.Clear();
-                    await Dispatcher.Yield(DispatcherPriority.Background);
-                }
-            }
-            TerminalRecords.AddRange(batch);
-            RecordsAppended?.Invoke(TerminalRecords.Count);
-            StatusText = result.TotalPackets > result.Packets.Count
-                ? $"已打开捕获：{path}，显示最后 {result.Packets.Count:N0}/{result.TotalPackets:N0} 条"
-                : $"已打开捕获：{path}，共 {result.TotalPackets:N0} 条";
-        }
-        catch (Exception exception)
-        {
-            StatusText = $"捕获数据库打开失败：{exception.Message}";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    public async Task SendFileAsync(string path, int chunkSize = 256, int intervalMs = 1, CancellationToken cancellationToken = default)
-    {
-        if (_session is null || !IsConnected)
-        {
-            StatusText = "请先建立连接";
-            return;
-        }
-
-        await using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, chunkSize, FileOptions.Asynchronous);
-        byte[] buffer = new byte[Math.Clamp(chunkSize, 1, 64 * 1024)];
-        long sent = 0;
-        int count;
-        while ((count = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            await _session.SendAsync(buffer.AsMemory(0, count), cancellationToken: cancellationToken).ConfigureAwait(true);
-            sent += count;
-            StatusText = $"文件发送 {sent}/{stream.Length} 字节";
-            if (intervalMs > 0)
-            {
-                await Task.Delay(intervalMs, cancellationToken).ConfigureAwait(true);
-            }
-        }
-        StatusText = $"文件发送完成：{sent} 字节";
-    }
-
     public Task<bool> SendAnsiTerminalTextAsync(string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -1101,7 +981,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         try
         {
             await session.SendAsync(
-                    payload,
+                    payload, SelectedTarget,
                     cancellationToken: cancellationToken,
                     sentAsHex: false)
                 .ConfigureAwait(true);
@@ -1265,6 +1145,14 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private void ToggleConnection()
     {
+        if (_retryPending)
+        {
+            CancelReconnect();
+            RequireManualReconnectAfterConfigurationChange();
+            StatusText = "已取消自动重连";
+            return;
+        }
+        if (OfflineBusy) { StatusText = "请先停止回放或等待载入完成"; return; }
         _connectionDesired = !_connectionDesired;
         _manualDisconnect = !_connectionDesired;
         if (!_connectionDesired)
@@ -1307,13 +1195,15 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                 IsConnected,
                 CanSend,
                 SendText.Length);
-            _ = await SendPayloadAsync(
-                SendText,
+            string submitted = SendText;
+            bool success = await SendPayloadAsync(
+                submitted,
                 SendAsHex,
                 SelectedLineEnding,
                 SelectedSendChecksum,
                 ChecksumLittleEndian,
                 source: "底部发送").ConfigureAwait(true);
+            if (success) RememberSend(submitted);
         }
         finally
         {
@@ -1370,9 +1260,10 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                 session.Transport.DisplayName,
                 interval,
                 data.Length);
+            string? target = SelectedTarget;
             await HighResolutionPeriodicTask.RunAsync(
                 TimeSpan.FromMilliseconds(interval),
-                token => SendPreparedRepeatIterationAsync(session, data, sentAsHex, token),
+                token => SendPreparedRepeatIterationAsync(session, target, data, sentAsHex, token),
                 cancellationToken).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
@@ -1538,9 +1429,10 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                 session.Transport.DisplayName,
                 interval,
                 data.Length);
+            string? target = SelectedTarget;
             await HighResolutionPeriodicTask.RunAsync(
                 TimeSpan.FromMilliseconds(interval),
-                token => SendPreparedRepeatIterationAsync(session, data, isHex, token),
+                token => SendPreparedRepeatIterationAsync(session, target, data, isHex, token),
                 cancellationToken).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
@@ -1607,9 +1499,10 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                 session.Transport.DisplayName,
                 interval,
                 data.Length);
+            string? target = SelectedTarget;
             await HighResolutionPeriodicTask.RunAsync(
                 TimeSpan.FromMilliseconds(interval),
-                token => SendPreparedRepeatIterationAsync(session, data, isHex, token),
+                token => SendPreparedRepeatIterationAsync(session, target, data, isHex, token),
                 cancellationToken).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
@@ -1930,11 +1823,12 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 
     private static async ValueTask<bool> SendPreparedRepeatIterationAsync(
         CommunicationSession session,
+        string? target,
         byte[] data,
         bool sentAsHex,
         CancellationToken cancellationToken)
     {
-        await session.SendAsync(data, cancellationToken: cancellationToken, sentAsHex: sentAsHex).ConfigureAwait(false);
+        await session.SendAsync(data, target, cancellationToken: cancellationToken, sentAsHex: sentAsHex).ConfigureAwait(false);
         return true;
     }
 
@@ -1946,101 +1840,18 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 
     private void ResetAnsiTerminal()
     {
-        _ansiTerminal.Reset();
+        lock (_ansiStreams) { _ansiStreams.Clear(); _ansiTerminal.Reset(); }
         AnsiTerminalReset?.Invoke();
     }
 
     [RelayCommand]
     private void ClearTerminal()
     {
-        _pendingTerminal.Clear();
-        _serialTerminalBuffer.Clear();
-        _terminalWaveSeparatorTracker.Reset();
-        ResetAnsiTerminal();
-        TerminalRecords.Clear();
+        ResetStreams();
+        ClearChart();
+        ClearRecords();
         FrameRecords.Clear();
         StatusText = "已清空显示，捕获文件未删除";
-    }
-
-    [RelayCommand]
-    private void ApplyFrameTemplate()
-    {
-        try
-        {
-            List<FrameTemplate> templates = DeserializeFrameTemplates(FrameTemplateJson);
-            ValidateFrameTemplates(templates);
-            LoadFrameTemplates(templates);
-            StatusText = templates.Count == 1
-                ? "帧模板已应用"
-                : $"已应用 {templates.Count} 套帧模板";
-            ScheduleProfileSave();
-        }
-        catch (Exception exception) when (exception is JsonException or FormatException or ArgumentException or InvalidDataException)
-        {
-            StatusText = $"帧模板无效：{exception.Message}";
-        }
-    }
-
-    [RelayCommand]
-    private void ApplyFramingOptions()
-    {
-        FrameTemplate framing = _frameTemplate with
-        {
-            Mode = SelectedFramingMode,
-            DelimiterHex = DelimiterHex,
-            FixedLength = Math.Max(1, FixedFrameLength),
-            LengthOffset = Math.Max(0, LengthFieldOffset),
-            LengthSize = Math.Clamp(LengthFieldSize, 1, 4),
-            LengthAdjustment = LengthAdjustment,
-            IdleGapMs = Math.Max(1, IdleGapMs)
-        };
-        _frameTemplates = _frameTemplates.Count == 0
-            ? [framing]
-            : _frameTemplates.Select(template => template with
-            {
-                Mode = framing.Mode,
-                DelimiterHex = framing.DelimiterHex,
-                FixedLength = framing.FixedLength,
-                LengthOffset = framing.LengthOffset,
-                LengthSize = framing.LengthSize,
-                LengthAdjustment = framing.LengthAdjustment,
-                IdleGapMs = framing.IdleGapMs
-            }).ToList();
-        _frameTemplate = _frameTemplates[0];
-        lock (_frameCodecSync)
-        {
-            _frameCodec = CreateCodec(_frameTemplate);
-            _idleGapFlushed = true;
-        }
-        FrameTemplateJson = SerializeFrameTemplates(_frameTemplates);
-        string modeName = FramingModes.FirstOrDefault(option => option.Mode == SelectedFramingMode)?.Name
-            ?? SelectedFramingMode.ToString();
-        StatusText = $"已切换分帧：{modeName}";
-        ScheduleProfileSave();
-    }
-
-    [RelayCommand]
-    private async Task SendModbusAsync()
-    {
-        try
-        {
-            byte function = byte.Parse(SelectedModbusFunction.AsSpan(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            ushort[] values = ParseRegisterValues(ModbusValues);
-            byte[] request = SelectedTransportKind is TransportKind.TcpClient or TransportKind.TcpServer
-                ? ModbusRequestBuilder.BuildTcp((ushort)ModbusTransactionId, (byte)ModbusUnitId, function, (ushort)ModbusAddress, (ushort)ModbusQuantityOrValue, values)
-                : ModbusRequestBuilder.BuildRtu((byte)ModbusUnitId, function, (ushort)ModbusAddress, (ushort)ModbusQuantityOrValue, values);
-            if (!CanUseConnectedSession)
-            {
-                throw new InvalidOperationException("请先建立连接。 ");
-            }
-            CommunicationSession session = _session ?? throw new InvalidOperationException("请先建立连接。 ");
-            await session.SendAsync(request).ConfigureAwait(true);
-            ModbusTransactionId = ModbusTransactionId >= ushort.MaxValue ? 1 : ModbusTransactionId + 1;
-        }
-        catch (Exception exception) when (exception is FormatException or ArgumentException or InvalidOperationException)
-        {
-            StatusText = $"Modbus 请求失败：{exception.Message}";
-        }
     }
 
     [RelayCommand]
@@ -2096,7 +1907,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             _deletedProfileIds.TryAdd(profileId, 0);
         }
 
-        Interlocked.Increment(ref _profileSaveRevision);
         Task pendingSave = _lastProfileSaveTask;
         try
         {
@@ -2142,6 +1952,9 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
+        CancelReconnect();
+        CancelOperation();
+        _filterCancellation?.Cancel();
         Task captureConfigurationTask;
         lock (_captureConfigurationGate)
         {
@@ -2171,7 +1984,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             CancelWithoutThrow(source);
         }
         await TftpClient.DisposeAsync().ConfigureAwait(true);
-        await JLink.DisposeAsync().ConfigureAwait(true);
         await PowerShell.DisposeAsync().ConfigureAwait(true);
         await SaveActiveProfileSnapshotAsync(showStatus: false).ConfigureAwait(true);
         try
@@ -2202,8 +2014,11 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         if (_activeProfile is not null && _activeProfile.Id != value.Id)
         {
             RequireManualReconnectAfterConfigurationChange();
-            _pendingTerminal.Clear();
-            _serialTerminalBuffer.Clear();
+            ResetStreams();
+            CancelOperation();
+            _replay = [];
+            _history.Clear();
+            _historyIndex = 0;
             _terminalWaveSeparatorTracker.Reset();
             DeviceProfile? snapshot = CreateActiveProfileSnapshot();
             if (snapshot is not null)
@@ -2229,14 +2044,13 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             return Task.CompletedTask;
         }
 
-        long revision = Interlocked.Increment(ref _profileSaveRevision);
         Task previousSave = _lastProfileSaveTask;
-        Task saveTask = Task.Run(() => QueueProfileSaveAsync(previousSave, snapshot, revision));
+        Task saveTask = Task.Run(() => QueueProfileSaveAsync(previousSave, snapshot));
         _lastProfileSaveTask = saveTask;
         return saveTask;
     }
 
-    private async Task QueueProfileSaveAsync(Task previousSave, DeviceProfile snapshot, long revision)
+    private async Task QueueProfileSaveAsync(Task previousSave, DeviceProfile snapshot)
     {
         try
         {
@@ -2247,8 +2061,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             // 上一次保存失败不应阻塞后续配置写入。
         }
 
-        if (revision != Volatile.Read(ref _profileSaveRevision)
-            || _deletedProfileIds.ContainsKey(snapshot.Id))
+        if (_deletedProfileIds.ContainsKey(snapshot.Id))
         {
             return;
         }
@@ -2575,9 +2388,10 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     {
         SendRepeatEnabled = false;
         StopSendRepeat();
-        _pendingTerminal.Clear();
-        _serialTerminalBuffer.Clear();
+        InvalidateTerminalQueue();
         _terminalWaveSeparatorTracker.Reset();
+        if (_retryPending) RequireManualReconnectAfterConfigurationChange();
+        if (OfflineBusy) CancelOperation();
         if (_connectedWorkspaceMode != value.Mode
             && (_connectionDesired
                 || IsConnected
@@ -2589,11 +2403,9 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         UpdateAvailableTransportOptions();
         SelectedWorkspaceTabIndex = value.Mode switch
         {
-            WorkspaceMode.Modbus => 3,
-            WorkspaceMode.Bluetooth => 4,
-            WorkspaceMode.Tftp => 5,
-            WorkspaceMode.JLink => 6,
-            WorkspaceMode.PowerShell => 7,
+            WorkspaceMode.Bluetooth => 3,
+            WorkspaceMode.Tftp => 4,
+            WorkspaceMode.PowerShell => 5,
             _ => 0
         };
         if (value.Mode == WorkspaceMode.PowerShell)
@@ -2604,12 +2416,11 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         OnPropertyChanged(nameof(IsSerialWorkspace));
         OnPropertyChanged(nameof(IsNetworkWorkspace));
         OnPropertyChanged(nameof(IsBluetoothWorkspace));
-        OnPropertyChanged(nameof(IsModbusWorkspace));
         OnPropertyChanged(nameof(IsTftpWorkspace));
-        OnPropertyChanged(nameof(IsJLinkWorkspace));
         OnPropertyChanged(nameof(IsPowerShellWorkspace));
         OnPropertyChanged(nameof(IsFrameWorkspaceVisible));
         OnPropertyChanged(nameof(IsChartWorkspaceVisible));
+        OnPropertyChanged(nameof(IsTcpServer));
         OnPropertyChanged(nameof(TerminalTabHeader));
         OnPropertyChanged(nameof(CanSend));
         RefreshSendCommandAvailability();
@@ -2622,19 +2433,17 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         {
             return;
         }
-        _pendingTerminal.Clear();
-        _serialTerminalBuffer.Clear();
+        InvalidateTerminalQueue();
         _terminalWaveSeparatorTracker.Reset();
         OnPropertyChanged(nameof(ConnectionButtonText));
         OnPropertyChanged(nameof(ConnectionSummary));
+        OnPropertyChanged(nameof(IsTcpServer));
         OnPropertyChanged(nameof(TerminalTabHeader));
         ScheduleProfileSave();
         RequireManualReconnectAfterConfigurationChange();
     }
 
     private void OnTftpPreferencesChanged() => ScheduleProfileSave();
-
-    private void OnJLinkPreferencesChanged() => ScheduleProfileSave();
 
     partial void OnSelectedFramingModeChanged(FramingMode value) =>
         OnPropertyChanged(nameof(SelectedFramingModeDescription));
@@ -2757,7 +2566,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                 bool captureStoreAccepted = false;
                 try
                 {
-                    await session.StartCaptureAsync(captureStore, BuildCaptureHistory()).ConfigureAwait(true);
+                    await session.StartCaptureAsync(captureStore).ConfigureAwait(true);
                     captureStoreAccepted = session.IsCapturing;
                     if (!CaptureCommunication)
                     {
@@ -2804,23 +2613,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private IReadOnlyList<TransportPacket> BuildCaptureHistory() =>
-        TerminalRecords
-            .Select(item => item.IsSeparator
-                ? new TransportPacket(
-                    item.Timestamp,
-                    PacketDirection.Information,
-                    [],
-                    "终端",
-                    BuildTerminalSeparatorLine(item.SeparatorGapMilliseconds))
-                : new TransportPacket(
-                    item.Timestamp,
-                    item.Direction,
-                    item.Data.ToArray(),
-                    item.Endpoint,
-                    item.IsMessage ? item.Content : null,
-                    item.SentAsHex))
-            .ToList();
 
     partial void OnSendTextChanged(string value)
     {
@@ -2907,7 +2699,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         RefreshSendCommandAvailability();
     }
 
-    partial void OnPortNameChanged(string value) => OnConnectionConfigurationChanged();
+    partial void OnPortNameChanged(string value) { if (!_refreshingPorts) OnConnectionConfigurationChanged(); }
     partial void OnBaudRateChanged(int value)
     {
         OnPropertyChanged(nameof(ConnectionSummary));
@@ -3013,25 +2805,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         }));
     }
 
-    partial void OnModbusUnitIdChanged(int value)
-    {
-        _modbusSlave.UnitId = (byte)Math.Clamp(value, 0, byte.MaxValue);
-    }
-
-    public bool IsTerminalRecordVisible(TerminalRecordItem item) =>
-        (!item.IsSeparator || TerminalSeparatorEnabled)
-        && item.MatchesSearch(SearchText, ReceiveAsHex);
-
-    partial void OnSearchTextChanged(string value) => RefreshTerminalRecordsView();
-
-    partial void OnReceiveAsHexChanged(bool value) => RefreshTerminalRecordsView();
-
-    private void RefreshTerminalRecordsView()
-    {
-        ICollectionView view = CollectionViewSource.GetDefaultView(TerminalRecords);
-        view.Filter = item => item is not TerminalRecordItem record || IsTerminalRecordVisible(record);
-        view.Refresh();
-    }
 
     private void OnConnectionConfigurationChanged()
     {
@@ -3108,246 +2881,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         source?.Cancel();
     }
 
-    private void RequireManualReconnectAfterConfigurationChange()
-    {
-        bool connectionActive = _connectionDesired
-            || IsConnected
-            || _session is not null
-            || _connectionAttemptCancellation is not null;
-        if (!connectionActive || Volatile.Read(ref _disposed) != 0)
-        {
-            return;
-        }
-        CancelPendingBaudRateHotSwitch();
-        _connectionDesired = false;
-        _manualDisconnect = true;
-        SendRepeatEnabled = false;
-        StopSendRepeat();
-        _connectionAttemptCancellation?.Cancel();
-        IsConnected = false;
-        OnPropertyChanged(nameof(ConnectionButtonText));
-        EnsureConnectionStateWorker();
-    }
-
-    private void EnsureConnectionStateWorker()
-    {
-        if (Interlocked.CompareExchange(ref _connectionWorkerRunning, 1, 0) == 0)
-        {
-            _ = ProcessConnectionStateAsync();
-        }
-    }
-
-    private bool NeedsConnectionStateProcessing() =>
-        (!_systemSuspended && _connectionDesired != IsConnected)
-        || (!_connectionDesired && _session is not null);
-
-    /// <summary>
-    /// 处理 Windows 电源模式切换，睡眠时暂停连接健康判定，唤醒后恢复用户期望的连接。
-    /// </summary>
-    /// <param name="suspending">是否即将进入睡眠；传入 false 表示系统已唤醒。</param>
-    public void HandleSystemPowerModeChanged(bool suspending)
-    {
-        if (Volatile.Read(ref _disposed) != 0)
-        {
-            return;
-        }
-
-        _systemSuspended = suspending;
-        if (_session?.Transport is SerialPortTransport serialTransport)
-        {
-            serialTransport.SetSystemSuspended(suspending);
-        }
-
-        if (suspending)
-        {
-            _connectionAttemptCancellation?.Cancel();
-            if (_connectionDesired || IsConnected || _session is not null)
-            {
-                StatusText = "系统睡眠，连接将在唤醒后恢复…";
-            }
-            return;
-        }
-
-        if (!_connectionDesired || _manualDisconnect)
-        {
-            return;
-        }
-
-        // USB 串口设备可能在唤醒时被 Windows 重新枚举，主动重建会话比复用旧句柄可靠。
-        IsConnected = false;
-        StatusText = "系统已唤醒，正在恢复连接…";
-        OnPropertyChanged(nameof(ConnectionButtonText));
-        EnsureConnectionStateWorker();
-    }
-
-    private async Task ProcessConnectionStateAsync()
-    {
-        try
-        {
-            while (NeedsConnectionStateProcessing())
-            {
-                if (_connectionDesired && !IsConnected && _session is not null)
-                {
-                    await DisconnectInternalAsync().ConfigureAwait(true);
-                    continue;
-                }
-                if (_connectionDesired)
-                {
-                    using CancellationTokenSource source = new();
-                    _connectionAttemptCancellation = source;
-                    await ConnectInternalAsync(source.Token).ConfigureAwait(true);
-                    if (ReferenceEquals(_connectionAttemptCancellation, source))
-                    {
-                        _connectionAttemptCancellation = null;
-                    }
-                }
-                else
-                {
-                    await DisconnectInternalAsync().ConfigureAwait(true);
-                }
-            }
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _connectionWorkerRunning, 0);
-            if (NeedsConnectionStateProcessing())
-            {
-                EnsureConnectionStateWorker();
-            }
-        }
-    }
-
-    private async Task ConnectInternalAsync(CancellationToken cancellationToken = default)
-    {
-        TransportKind connectingKind = SelectedTransportKind;
-        IsBusy = true;
-        _manualDisconnect = false;
-        StatusText = connectingKind == TransportKind.TcpServer ? "正在启动监听…" : "正在连接…";
-        CommunicationSession? connectingSession = null;
-        try
-        {
-            WorkspaceMode connectingWorkspace = SelectedWorkspaceMode.Mode;
-            TransportSettings settings = BuildTransportSettings();
-            ITransport transport = TransportFactory.Create(settings);
-            ICaptureStore capture = CaptureCommunication
-                ? new SqliteCaptureStore()
-                : new NullCaptureStore();
-            CommunicationSession newSession = new(SelectedProfile?.Name ?? "快速调试", transport, capture);
-            newSession.ReceivePacketHandler = (packet, token) =>
-                HandleAnsiTerminalPacketAsync(newSession, packet, token);
-            connectingSession = newSession;
-            connectingSession.Faulted += OnSessionFaulted;
-            ResetAnsiTerminal();
-            await newSession.ConnectAsync(
-                    cancellationToken,
-                    CaptureCommunication ? BuildCaptureHistory() : null)
-                .ConfigureAwait(true);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!_connectionDesired || SelectedWorkspaceMode.Mode != connectingWorkspace)
-            {
-                connectingSession.Faulted -= OnSessionFaulted;
-                await connectingSession.DisposeAsync().ConfigureAwait(true);
-                connectingSession = null;
-                StatusText = _connectionDesired
-                    ? connectingKind == TransportKind.TcpServer ? "监听配置已变化，请重新监听" : "连接模式已变化，请重新连接"
-                    : GetDisconnectedStatusText(connectingKind);
-                return;
-            }
-
-            _session = connectingSession;
-            connectingSession = null;
-            _consumeCancellation = new CancellationTokenSource();
-            CommunicationSession activeSession = _session;
-            _consumeTask = Task.Run(() => ConsumeSessionAsync(activeSession, _consumeCancellation.Token), CancellationToken.None);
-            _connectedWorkspaceMode = connectingWorkspace;
-            Interlocked.Exchange(ref _terminalPacketDropCount, 0);
-            Interlocked.Exchange(ref _chartValueDropCount, 0);
-            Interlocked.Exchange(ref _frameDropCount, 0);
-            _lastDisplayDropCount = 0;
-            _lastTerminalDropLogCount = 0;
-            _lastChartDropLogCount = 0;
-            _lastFrameDropLogCount = 0;
-            _lastQueueSampleTimestamp = DateTimeOffset.MinValue;
-            IsConnected = true;
-            StatusText = settings switch
-            {
-                TcpServerTransportSettings tcpServer => $"已监听：{tcpServer.LocalAddress}:{tcpServer.Port}",
-                TcpClientTransportSettings tcpClient => $"已连接：{tcpClient.Host}:{tcpClient.Port}",
-                _ => $"已连接：{transport.DisplayName}"
-            };
-            if (CaptureCommunication)
-            {
-                StatusText += " · 正在记录通信";
-            }
-            QueueCaptureConfiguration(CaptureCommunication);
-        }
-        catch (OperationCanceledException)
-        {
-            StatusText = _connectionDesired
-                ? connectingKind == TransportKind.TcpServer ? "正在重新监听…" : "正在重新连接…"
-                : GetDisconnectedStatusText(connectingKind);
-        }
-        catch (Exception exception)
-        {
-            StatusText = connectingKind == TransportKind.TcpServer
-                ? $"监听失败：{exception.Message}"
-                : $"连接失败：{exception.Message}";
-            _connectionDesired = false;
-            OnPropertyChanged(nameof(ConnectionButtonText));
-        }
-        finally
-        {
-            if (connectingSession is not null)
-            {
-                connectingSession.Faulted -= OnSessionFaulted;
-                await connectingSession.DisposeAsync().ConfigureAwait(true);
-            }
-            IsBusy = false;
-        }
-    }
-
-    private async Task DisconnectInternalAsync()
-    {
-        TransportKind disconnectingKind = _session?.Transport.Kind ?? SelectedTransportKind;
-        await DisconnectSessionAsync(GetDisconnectedStatusText(disconnectingKind)).ConfigureAwait(true);
-    }
-
-    private static string GetDisconnectedStatusText(TransportKind kind) => kind == TransportKind.TcpServer
-        ? "已停止监听"
-        : "已断开连接";
-
-    private async Task DisconnectSessionAsync(string statusText)
-    {
-        CancellationTokenSource? consume = Interlocked.Exchange(ref _consumeCancellation, null);
-        consume?.Cancel();
-        CommunicationSession? session = Interlocked.Exchange(ref _session, null);
-        Task? consumeTask = Interlocked.Exchange(ref _consumeTask, null);
-        if (session is not null)
-        {
-            session.Faulted -= OnSessionFaulted;
-            await session.DisposeAsync().ConfigureAwait(true);
-        }
-        if (consumeTask is not null)
-        {
-            try
-            {
-                await consumeTask.ConfigureAwait(true);
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
-        consume?.Dispose();
-        _pendingTerminal.Clear();
-        _pendingFrames.Clear();
-        _pendingChartValues.Clear();
-        _serialTerminalBuffer.Clear();
-        _terminalWaveSeparatorTracker.Reset();
-        _connectedWorkspaceMode = null;
-        IsConnected = false;
-        StatusText = statusText;
-    }
-
     private async Task ConsumeSessionAsync(CommunicationSession session, CancellationToken cancellationToken)
     {
         await foreach (TransportPacket packet in session.ReadDisplayAsync(cancellationToken).ConfigureAwait(false))
@@ -3370,10 +2903,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             if (packet.Direction == PacketDirection.Receive && packet.Data.Length > 0)
             {
                 ProcessFrames(packet);
-                if (ModbusSlaveEnabled && SelectedTransportKind is TransportKind.Serial or TransportKind.TcpServer)
-                {
-                    await RespondAsModbusSlaveAsync(packet).ConfigureAwait(false);
-                }
             }
         }
     }
@@ -3388,7 +2917,20 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
-        AnsiTerminalFeedResult ansiResult = _ansiTerminal.Feed(packet.Data);
+        ObserveResponse(packet);
+        if (!AnsiVisible && !AnsiResponses) return;
+        AnsiTerminalFeedResult ansiResult;
+        lock (_ansiStreams)
+        {
+            if (!_ansiStreams.TryGetValue(packet.Endpoint, out var screen))
+            {
+                if (_ansiStreams.Count >= 8) _ansiStreams.Remove(_ansiStreams.Keys.First());
+                _ansiStreams[packet.Endpoint] = screen = new();
+            }
+            if (SelectedTarget is null || SelectedTarget == packet.Endpoint) _ansiTerminal = screen;
+            ansiResult = screen.Feed(packet.Data);
+        }
+        if (!AnsiResponses) return;
         await SendAnsiTerminalResponsesAsync(
                 session,
                 packet.Endpoint,
@@ -3439,91 +2981,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private async Task RespondAsModbusSlaveAsync(TransportPacket packet)
-    {
-        CommunicationSession? session = _session;
-        if (session is null)
-        {
-            return;
-        }
-
-        byte[]? response = SelectedTransportKind == TransportKind.TcpServer
-            ? _modbusSlave.ProcessTcp(packet.Data)
-            : _modbusSlave.ProcessRtu(packet.Data);
-        if (response is null)
-        {
-            return;
-        }
-
-        await session.SendAsync(response, SelectedTransportKind == TransportKind.TcpServer ? packet.Endpoint : null).ConfigureAwait(false);
-        await Application.Current.Dispatcher.InvokeAsync(() =>
-        {
-            foreach (ModbusRegisterItem item in ModbusRegisters)
-            {
-                item.Value = _modbusSlave.GetHoldingRegister(item.Address);
-            }
-            StatusText = $"已响应 Modbus 请求：{packet.Endpoint}";
-        });
-    }
-
-    private void ProcessFrames(TransportPacket packet)
-    {
-        try
-        {
-            IReadOnlyList<byte[]> frames;
-            lock (_frameCodecSync)
-            {
-                frames = _frameCodec.Push(packet.Data, packet.Timestamp);
-                _lastFrameInput = packet.Timestamp;
-                _idleGapFlushed = false;
-            }
-            EnqueueDecodedFrames(frames, packet.Timestamp);
-
-            if (ChartAutoExtract)
-            {
-                Match match = Regex.Match(GetSelectedEncoding().GetString(packet.Data), ChartValuePattern);
-                if (match.Success && double.TryParse(match.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
-                {
-                    EnqueueChartValue(value);
-                }
-            }
-        }
-        catch (Exception exception) when (exception is InvalidDataException or FormatException or ArgumentException)
-        {
-            EnqueueFrame(new FrameRecordItem(packet.Timestamp, packet.Data.Length, ByteText.ToHex(packet.Data), exception.Message, false));
-        }
-    }
-
-    private void EnqueueDecodedFrames(IReadOnlyList<byte[]> frames, DateTimeOffset timestamp)
-    {
-        foreach (byte[] frame in frames)
-        {
-            FrameTemplate? template = SelectFrameTemplate(frame);
-            DecodedFrame decoded = template is null
-                ? new DecodedFrame(frame, [], false, "未匹配帧模板")
-                : GenericFrameDecoder.Decode(frame, template);
-            EnqueueFrame(FrameRecordItem.Create(timestamp, decoded, template?.Name));
-            foreach (DecodedField field in decoded.Fields)
-            {
-                if (field.Value is double numeric)
-                {
-                    EnqueueChartValue(numeric);
-                }
-            }
-        }
-    }
-
-    private void EnqueueChartValue(double value)
-    {
-        if (_pendingChartValues.Count >= MaximumPendingChartValues)
-        {
-            Interlocked.Increment(ref _chartValueDropCount);
-            return;
-        }
-
-        _pendingChartValues.Enqueue(value);
-    }
-
     private void EnqueueTerminalPacket(TransportPacket packet)
     {
         _pendingTerminal.Enqueue(packet);
@@ -3532,30 +2989,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         {
             Interlocked.Increment(ref _terminalPacketDropCount);
         }
-    }
-
-    private void EnqueueFrame(FrameRecordItem frame)
-    {
-        if (_pendingFrames.Count >= MaximumPendingFrames)
-        {
-            Interlocked.Increment(ref _frameDropCount);
-            return;
-        }
-
-        _pendingFrames.Enqueue(frame);
-    }
-
-    private FrameTemplate? SelectFrameTemplate(ReadOnlySpan<byte> frame)
-    {
-        foreach (FrameTemplate template in _frameTemplates.Where(template => !string.IsNullOrWhiteSpace(template.MatchHex)))
-        {
-            if (GenericFrameDecoder.Matches(frame, template))
-            {
-                return template;
-            }
-        }
-
-        return _frameTemplates.FirstOrDefault(template => string.IsNullOrWhiteSpace(template.MatchHex));
     }
 
     private async Task<bool> SendPayloadAsync(
@@ -3593,7 +3026,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                 return false;
             }
             CommunicationSession session = _session ?? throw new InvalidOperationException("请先建立连接。 ");
-            await session.SendAsync(final, sentAsHex: isHex).ConfigureAwait(true);
+            await session.SendAsync(final, SelectedTarget, sentAsHex: isHex).ConfigureAwait(true);
             LogTransportDiagnostic(
                 PacketDirection.Send,
                 source,
@@ -3670,88 +3103,47 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         _connectionDesired = false;
         OnPropertyChanged(nameof(ConnectionButtonText));
 
-        await Task.Yield();
+        bool retry = AutoReconnect && faultedKind == TransportKind.Serial && !_manualDisconnect;
+        string port = PortName;
+        SendRepeatEnabled = false;
         await DisconnectInternalAsync().ConfigureAwait(true);
+        if (retry && !_manualDisconnect && port == PortName && !_connectionDesired && _session is null) ScheduleReconnect();
     }
 
     private void OnUiTimerTick(object? sender, EventArgs args)
     {
-        List<TransportPacket> pendingPackets = new(500);
-        while (pendingPackets.Count < 500 && _pendingTerminal.TryDequeue(out TransportPacket? packet))
-        {
-            pendingPackets.Add(packet);
-        }
-
-        double receiveGapMilliseconds = Math.Clamp(ReceiveTimeoutMs, 1, 5000);
-        if (TerminalSeparatorEnabled)
-        {
-            receiveGapMilliseconds = Math.Min(receiveGapMilliseconds, TerminalSeparatorIntervalMs);
-        }
-        TimeSpan receiveGap = TimeSpan.FromMilliseconds(receiveGapMilliseconds);
-        IReadOnlyList<TransportPacket> displayPackets;
-        if (SelectedTransportKind == TransportKind.Serial)
-        {
-            _serialTerminalBuffer.AddRange(pendingPackets);
-            int readyCount = TransportPacketCoalescer.GetReadyPrefixCount(
-                _serialTerminalBuffer,
-                DateTimeOffset.Now,
-                Stopwatch.GetTimestamp(),
-                receiveGap);
-            List<TransportPacket> readyPackets = _serialTerminalBuffer.GetRange(0, readyCount);
-            _serialTerminalBuffer.RemoveRange(0, readyCount);
-            displayPackets = TransportPacketCoalescer.CoalesceAdjacentReceives(readyPackets, receiveGap);
-        }
-        else
-        {
-            if (_serialTerminalBuffer.Count == 0)
-            {
-                displayPackets = pendingPackets;
-            }
-            else
-            {
-                _serialTerminalBuffer.AddRange(pendingPackets);
-                displayPackets = TransportPacketCoalescer.CoalesceAdjacentReceives(
-                    _serialTerminalBuffer,
-                    receiveGap);
-                _serialTerminalBuffer.Clear();
-            }
-        }
-        List<TerminalRecordItem> displayRecords = new(displayPackets.Count * 2);
-        foreach (TransportPacket packet in displayPackets)
-        {
-            AppendFormattedPacket(displayRecords, packet);
-        }
-        if (displayRecords.Count > 0)
-        {
-            TerminalRecords.AddRange(displayRecords);
-        }
-        int added = displayRecords.Count;
-        int limit = SelectedProfile?.Terminal.UiRecordLimit ?? 100_000;
-        if (TerminalRecords.Count > limit + TerminalEvictionBatchSize)
-        {
-            TerminalRecords.RemoveFirst(TerminalRecords.Count - limit);
-        }
-
+        DrainTerminal();
+        if (_session is null && !OfflineBusy && _pendingFrames.IsEmpty && _pendingChartValues.IsEmpty
+            && (!IsSerialWorkspace || DateTimeOffset.Now < _nextPortRefresh)
+            && ReceivedBytes == _rxTotal && SentBytes == _txTotal) return;
         int frameAdded = 0;
         List<FrameRecordItem> frameBatch = [];
         while (frameAdded < 200 && _pendingFrames.TryDequeue(out FrameRecordItem? frame))
         {
+            Interlocked.Add(ref _queuedFrameChars, -(frame.Hex.Length + frame.Summary.Length));
             frameBatch.Add(frame);
             frameAdded++;
         }
         if (frameBatch.Count > 0)
         {
+            foreach (var row in frameBatch) _frameCharacters += row.Hex.Length + row.Summary.Length;
             FrameRecords.AddRange(frameBatch);
         }
-        if (FrameRecords.Count > FrameRecordLimit + FrameEvictionBatchSize)
+        if (FrameRecords.Count > FrameRecordLimit + FrameEvictionBatchSize || _frameCharacters > 16 * 1024 * 1024)
         {
-            FrameRecords.RemoveFirst(FrameRecords.Count - FrameRecordLimit);
+            int remove = 0;
+            while (remove < FrameRecords.Count - 1 && (FrameRecords.Count - remove > FrameRecordLimit || _frameCharacters > 14 * 1024 * 1024))
+            {
+                var row = FrameRecords[remove++];
+                _frameCharacters -= row.Hex.Length + row.Summary.Length;
+            }
+            FrameRecords.RemoveFirst(remove);
         }
 
         int chartAdded = 0;
-        while (chartAdded < ChartValuesPerUiTick && _pendingChartValues.TryDequeue(out double value))
+        while (chartAdded < ChartValuesPerUiTick && _pendingChartValues.TryDequeue(out ChartSample value))
         {
-            ChartValueAdded?.Invoke(value);
+            SampleAdded?.Invoke(value);
             chartAdded++;
         }
 
@@ -3831,34 +3223,13 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                     workerTimeouts);
             }
         }
-        if (SelectedFramingMode == FramingMode.IdleGap && !_idleGapFlushed && now - _lastFrameInput >= TimeSpan.FromMilliseconds(Math.Max(1, IdleGapMs)))
+        FlushIdleFrames(now);
+        if (IsSerialWorkspace && now >= _nextPortRefresh && Interlocked.Exchange(ref _portRefreshRunning, 1) == 0)
         {
-            IReadOnlyList<byte[]> frames;
-            lock (_frameCodecSync)
-            {
-                frames = _frameCodec.Flush();
-                _idleGapFlushed = true;
-            }
-            EnqueueDecodedFrames(frames, now);
-        }
-        if (now >= _nextPortRefresh && Interlocked.Exchange(ref _portRefreshRunning, 1) == 0)
-        {
-            _nextPortRefresh = now.AddSeconds(2);
+            _nextPortRefresh = now.AddSeconds(IsConnected ? 8 : 2);
             _ = RefreshPortsInBackgroundAsync();
         }
-        if (now - _lastRateTimestamp >= TimeSpan.FromSeconds(1))
-        {
-            long total = ReceivedBytes + SentBytes;
-            double rate = (total - _lastRateBytes) / (now - _lastRateTimestamp).TotalSeconds;
-            RateText = FormatRate(rate);
-            _lastRateBytes = total;
-            _lastRateTimestamp = now;
-        }
-
-        if (added > 0)
-        {
-            RecordsAppended?.Invoke(added);
-        }
+        UpdateSessionStats(now);
     }
 
     private async Task RefreshPortsInBackgroundAsync()
@@ -3897,18 +3268,20 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 
     private void ApplyPortList(IReadOnlyList<SerialPortInfo> ports)
     {
-        string previous = PortName ?? string.Empty;
+        string previous = _retryPort ?? PortName ?? string.Empty;
         string selected = ports.Any(port => string.Equals(port.PortName, previous, StringComparison.OrdinalIgnoreCase))
             ? previous
-            : !IsConnected && ports.Count > 0
+            : !_retryPending && !_connectionDesired && !IsConnected && string.IsNullOrWhiteSpace(previous) && ports.Count > 0
                 ? ports[0].PortName
                 : previous;
+        _refreshingPorts = true;
         SerialPorts.Clear();
         foreach (SerialPortInfo port in ports)
         {
             SerialPorts.Add(port);
         }
         PortName = selected;
+        _refreshingPorts = false;
         // Clear/Add 会把 ComboBox 的 SelectedValue 清掉并回写 PortName；若 selected 与回写后的值相同，
         // SetProperty 视为无变化不再发通知，绑定就不会把选中项同步回下拉框，串口框会一直空着（标题栏却还显示端口名）。
         // 这里显式补一次通知，只影响绑定同步，不会再触发 OnPortNameChanged 的副作用。
@@ -3923,9 +3296,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             WorkspaceMode.Serial => [TransportKind.Serial],
             WorkspaceMode.Network => [TransportKind.TcpClient, TransportKind.TcpServer, TransportKind.Udp],
             WorkspaceMode.Bluetooth => [TransportKind.BleGatt],
-            WorkspaceMode.Modbus => [TransportKind.Serial],
             WorkspaceMode.Tftp => [],
-            WorkspaceMode.JLink => [],
             WorkspaceMode.PowerShell => [],
             _ => [TransportKind.Serial]
         };
@@ -3951,292 +3322,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         WorkspaceMode.Bluetooth => new BleGattTransportSettings(),
         _ => new SerialTransportSettings()
     };
-
-    private void OnQuickCommandsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
-    {
-        if (_replacingQuickCommands)
-        {
-            return;
-        }
-
-        if (args.OldItems is not null)
-        {
-            foreach (QuickCommandItemViewModel item in args.OldItems)
-            {
-                item.PropertyChanged -= OnQuickCommandPropertyChanged;
-            }
-        }
-        if (args.NewItems is not null)
-        {
-            foreach (QuickCommandItemViewModel item in args.NewItems)
-            {
-                item.PropertyChanged += OnQuickCommandPropertyChanged;
-            }
-        }
-        QuickCommandsView.Refresh();
-        DeleteSelectedQuickCommandsCommand.NotifyCanExecuteChanged();
-        StoreCurrentQuickCommands();
-        ScheduleProfileSave();
-    }
-
-    private void OnQuickCommandPropertyChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        if (args.PropertyName == nameof(QuickCommandItemViewModel.IsExpanded))
-        {
-            if (sender is QuickCommandItemViewModel { IsExpanded: true } expanded)
-            {
-                SelectedQuickCommand = expanded;
-                foreach (QuickCommandItemViewModel command in QuickCommands)
-                {
-                    if (!ReferenceEquals(command, expanded) && command.IsExpanded)
-                    {
-                        command.IsExpanded = false;
-                    }
-                }
-            }
-            return;
-        }
-        if (args.PropertyName is nameof(QuickCommandItemViewModel.IsPinned)
-            or nameof(QuickCommandItemViewModel.PinnedOrder))
-        {
-            ApplyQuickCommandSort();
-            QuickCommandsView.Refresh();
-            ScheduleProfileSave();
-            return;
-        }
-        if (args.PropertyName == nameof(QuickCommandItemViewModel.IsSelectedForBulkDelete))
-        {
-            DeleteSelectedQuickCommandsCommand.NotifyCanExecuteChanged();
-        }
-        if (args.PropertyName is nameof(QuickCommandItemViewModel.Payload)
-            or nameof(QuickCommandItemViewModel.Template)
-            or nameof(QuickCommandItemViewModel.ResolvedPayload)
-            or nameof(QuickCommandItemViewModel.VariableSets))
-        {
-            RefreshSendCommandAvailability();
-        }
-        if (sender is QuickCommandItemViewModel changedCommand)
-        {
-            bool sharedPayloadSettingsChanged = args.PropertyName is nameof(QuickCommandItemViewModel.LineEnding)
-                or nameof(QuickCommandItemViewModel.Checksum)
-                or nameof(QuickCommandItemViewModel.ChecksumLittleEndian);
-            bool directPayloadChanged = args.PropertyName == nameof(QuickCommandItemViewModel.Payload)
-                || sharedPayloadSettingsChanged;
-            bool parameterPayloadChanged = (args.PropertyName is nameof(QuickCommandItemViewModel.Template)
-                or nameof(QuickCommandItemViewModel.ResolvedPayload)
-                or nameof(QuickCommandItemViewModel.SelectedVariableSet)
-                or nameof(QuickCommandItemViewModel.VariableSets))
-                || sharedPayloadSettingsChanged;
-            bool mainRepeatStopped = changedCommand.IsRepeating
-                && (directPayloadChanged || args.PropertyName == nameof(QuickCommandItemViewModel.RepeatIntervalMs));
-            bool parameterRepeatStopped = changedCommand.IsParameterRepeating
-                && (parameterPayloadChanged || args.PropertyName == nameof(QuickCommandItemViewModel.ParameterRepeatIntervalMs));
-            if (mainRepeatStopped)
-            {
-                StopQuickCommandMainRepeat(changedCommand);
-            }
-            if (parameterRepeatStopped)
-            {
-                StopQuickParameterRepeat(changedCommand);
-            }
-            if (mainRepeatStopped || parameterRepeatStopped)
-            {
-                StatusText = mainRepeatStopped && parameterRepeatStopped
-                    ? "快捷指令和快捷参数循环发送已停止"
-                    : mainRepeatStopped
-                        ? "快捷指令循环发送已停止"
-                        : "快捷参数循环发送已停止";
-            }
-        }
-        ScheduleProfileSave();
-    }
-
-    private void ReplaceQuickCommands(IReadOnlyList<QuickCommandItemViewModel> commands)
-    {
-        foreach (QuickCommandItemViewModel command in QuickCommands)
-        {
-            StopQuickCommandRepeat(command);
-            command.PropertyChanged -= OnQuickCommandPropertyChanged;
-        }
-
-        _replacingQuickCommands = true;
-        try
-        {
-            QuickCommands.ReplaceAll(commands);
-        }
-        finally
-        {
-            _replacingQuickCommands = false;
-        }
-
-        foreach (QuickCommandItemViewModel command in QuickCommands)
-        {
-            command.PropertyChanged += OnQuickCommandPropertyChanged;
-        }
-
-        SelectedQuickCommand = QuickCommands.FirstOrDefault();
-        QuickCommandsView.Refresh();
-        DeleteSelectedQuickCommandsCommand.NotifyCanExecuteChanged();
-        RefreshSendCommandAvailability();
-    }
-
-    private void SelectQuickCommandCategoryForWorkspace(WorkspaceMode workspaceMode)
-    {
-        QuickCommandCategory category = GetQuickCommandCategoryForWorkspace(workspaceMode);
-        QuickCommandCategoryOption option = QuickCommandCategories.First(item => item.Category == category);
-        if (SelectedQuickCommandCategory.Category != category)
-        {
-            SelectedQuickCommandCategory = option;
-        }
-    }
-
-    private static QuickCommandCategory GetQuickCommandCategoryForWorkspace(WorkspaceMode workspaceMode) => workspaceMode switch
-    {
-        WorkspaceMode.Network => QuickCommandCategory.Tcp,
-        WorkspaceMode.Bluetooth => QuickCommandCategory.Bluetooth,
-        WorkspaceMode.Modbus => QuickCommandCategory.Modbus,
-        _ => QuickCommandCategory.Serial
-    };
-
-    private void SwitchQuickCommandCategory(QuickCommandCategory previousCategory, QuickCommandCategory category)
-    {
-        if (_switchingQuickCommandCategory)
-        {
-            return;
-        }
-
-        _switchingQuickCommandCategory = true;
-        try
-        {
-            StoreQuickCommands(previousCategory);
-            ReplaceQuickCommands(GetQuickCommandCategoryItems(category));
-        }
-        finally
-        {
-            _switchingQuickCommandCategory = false;
-        }
-    }
-
-    private List<QuickCommandItemViewModel> GetQuickCommandCategoryItems(QuickCommandCategory category)
-    {
-        if (!_quickCommandsByCategory.TryGetValue(category, out List<QuickCommandItemViewModel>? commands))
-        {
-            commands = [];
-            _quickCommandsByCategory[category] = commands;
-        }
-        return commands;
-    }
-
-    private void StoreCurrentQuickCommands()
-    {
-        StoreQuickCommands(SelectedQuickCommandCategory.Category);
-    }
-
-    private void StoreQuickCommands(QuickCommandCategory category) =>
-        _quickCommandsByCategory[category] = QuickCommands.ToList();
-
-    private List<QuickCommandGroup> CreateQuickCommandGroups()
-    {
-        StoreCurrentQuickCommands();
-        return QuickCommandCategories
-            .Select(option => new QuickCommandGroup
-            {
-                Name = $"{option.Name}指令",
-                Category = option.Category,
-                Commands = GetQuickCommandCategoryItems(option.Category)
-                    .Select(item => item.ToModel())
-                    .ToList()
-            })
-            .Where(group => group.Commands.Count > 0)
-            .ToList();
-    }
-
-    private static QuickCommandCategory ResolveQuickCommandCategory(
-        DeviceProfile profile,
-        QuickCommandGroup group)
-    {
-        if (group.Category != QuickCommandCategory.Serial)
-        {
-            return group.Category;
-        }
-
-        return IsSscomImportedProfile(profile)
-            && group.Name.Contains("SSCOM", StringComparison.OrdinalIgnoreCase)
-            ? QuickCommandCategory.Sscom
-            : QuickCommandCategory.Serial;
-    }
-
-    private bool RemoveDuplicateSscomImportedCommandCopies(DeviceProfile profile)
-    {
-        if (!IsSscomImportedProfile(profile))
-        {
-            return false;
-        }
-
-        List<QuickCommandItemViewModel> sscomCommands = GetQuickCommandCategoryItems(QuickCommandCategory.Sscom);
-        if (sscomCommands.Count == 0)
-        {
-            return false;
-        }
-
-        bool removed = false;
-        foreach (QuickCommandCategoryOption option in QuickCommandCategories.Where(item => item.Category != QuickCommandCategory.Sscom))
-        {
-            List<QuickCommandItemViewModel> commands = GetQuickCommandCategoryItems(option.Category);
-            if (commands.Count == sscomCommands.Count
-                && commands.Select(item => item.Id).SequenceEqual(sscomCommands.Select(item => item.Id)))
-            {
-                commands.Clear();
-                removed = true;
-            }
-        }
-        return removed;
-    }
-
-    private static bool IsSscomImportedProfile(DeviceProfile profile) =>
-        profile.Description.StartsWith("从 SSCOM 导入：", StringComparison.Ordinal);
-
-    private bool FilterQuickCommand(object item)
-    {
-        if (item is not QuickCommandItemViewModel command || string.IsNullOrWhiteSpace(QuickCommandSearchText))
-        {
-            return true;
-        }
-        return command.Name.Contains(QuickCommandSearchText, StringComparison.CurrentCultureIgnoreCase)
-            || command.Payload.Contains(QuickCommandSearchText, StringComparison.CurrentCultureIgnoreCase)
-            || command.Template.Contains(QuickCommandSearchText, StringComparison.CurrentCultureIgnoreCase);
-    }
-
-    private void ApplyQuickCommandSort()
-    {
-        QuickCommandsView.SortDescriptions.Clear();
-        QuickCommandsView.SortDescriptions.Add(new SortDescription(nameof(QuickCommandItemViewModel.IsPinned), ListSortDirection.Descending));
-        QuickCommandsView.SortDescriptions.Add(new SortDescription(nameof(QuickCommandItemViewModel.PinnedOrder), ListSortDirection.Ascending));
-        switch (SelectedQuickCommandSort)
-        {
-            case "使用频率":
-                QuickCommandsView.SortDescriptions.Add(new SortDescription(nameof(QuickCommandItemViewModel.UsageCount), ListSortDirection.Descending));
-                QuickCommandsView.SortDescriptions.Add(new SortDescription(nameof(QuickCommandItemViewModel.LastUsedAt), ListSortDirection.Descending));
-                break;
-            case "最近使用":
-                QuickCommandsView.SortDescriptions.Add(new SortDescription(nameof(QuickCommandItemViewModel.LastUsedAt), ListSortDirection.Descending));
-                break;
-        }
-    }
-
-    private static void NormalizePinnedQuickCommandOrders(IList<QuickCommandItemViewModel> commands)
-    {
-        int order = 0;
-        foreach (QuickCommandItemViewModel command in commands
-                     .Select((item, index) => (item, index))
-                     .Where(item => item.item.IsPinned)
-                     .OrderBy(item => item.item.PinnedOrder)
-                     .ThenBy(item => item.index)
-                     .Select(item => item.item))
-        {
-            command.PinnedOrder = order++;
-        }
-    }
 
     private void ScheduleProfileSave()
     {
@@ -4476,11 +3561,12 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             }
 
             TftpClient.ApplyPreferences(profile.Tftp ?? new TftpPreferences());
-            JLink.ApplyPreferences(profile.JLink ?? new JLinkPreferences());
 
             SelectedEncodingName = profile.Terminal.EncodingName;
             SelectedQuickCommandDataFormat = NormalizeQuickCommandDataFormat(profile.Terminal.QuickCommandDataFormat);
             SendAsHex = profile.Terminal.SendAsHex;
+            AutoReconnect = profile.Terminal.AutoReconnect;
+            AnsiResponses = profile.Terminal.AnsiResponses;
             ReceiveAsHex = profile.Terminal.ReceiveAsHex;
             SendRepeatIntervalMs = Math.Clamp(profile.Terminal.SendRepeatIntervalMs, 1, 60_000);
             ReceiveTimeoutMs = Math.Clamp(profile.Terminal.ReceiveTimeoutMs, 1, 5000);
@@ -4525,9 +3611,13 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                 _switchingQuickCommandCategory = false;
             }
             ReplaceQuickCommands(GetQuickCommandCategoryItems(SelectedQuickCommandCategory.Category));
-            LoadFrameTemplates(profile.FrameTemplates.Count > 0
-                ? profile.FrameTemplates
-                : [profile.FrameTemplate]);
+            try { LoadFrameTemplates(profile.FrameTemplates.Count > 0 ? profile.FrameTemplates : [profile.FrameTemplate]); }
+            catch (Exception ex) when (ex is InvalidDataException or ArgumentException or FormatException)
+            {
+                LoadFrameTemplates([new FrameTemplate()]);
+                _invalidTemplates = true;
+                StatusText = $"设备帧模板无效，暂用原始模式：{ex.Message}";
+            }
             _activeProfile = profile;
         }
         finally
@@ -4538,30 +3628,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         if (repairedSscomGroups)
         {
             ScheduleProfileSave();
-        }
-    }
-
-    private void LoadFrameTemplates(IEnumerable<FrameTemplate> templates)
-    {
-        _frameTemplates = templates.ToList();
-        if (_frameTemplates.Count == 0)
-        {
-            _frameTemplates.Add(new FrameTemplate());
-        }
-
-        _frameTemplate = _frameTemplates[0];
-        SelectedFramingMode = _frameTemplate.Mode;
-        DelimiterHex = _frameTemplate.DelimiterHex;
-        FixedFrameLength = _frameTemplate.FixedLength;
-        LengthFieldOffset = _frameTemplate.LengthOffset;
-        LengthFieldSize = _frameTemplate.LengthSize;
-        LengthAdjustment = _frameTemplate.LengthAdjustment;
-        IdleGapMs = _frameTemplate.IdleGapMs;
-        FrameTemplateJson = SerializeFrameTemplates(_frameTemplates);
-        lock (_frameCodecSync)
-        {
-            _frameCodec = CreateCodec(_frameTemplate);
-            _idleGapFlushed = true;
         }
     }
 
@@ -4577,6 +3643,8 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             EncodingName = SelectedEncodingName,
             QuickCommandDataFormat = NormalizeQuickCommandDataFormat(SelectedQuickCommandDataFormat),
             SendAsHex = SendAsHex,
+            AutoReconnect = AutoReconnect,
+            AnsiResponses = AnsiResponses,
             ReceiveAsHex = ReceiveAsHex,
             ShowTimestamp = true,
             LineEnding = SelectedLineEnding,
@@ -4585,10 +3653,9 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             UiRecordLimit = _activeProfile?.Terminal.UiRecordLimit ?? 100_000
         },
         Tftp = TftpClient.CreatePreferences(),
-        JLink = JLink.CreatePreferences(),
         CommandGroups = CreateQuickCommandGroups(),
-        FrameTemplate = _frameTemplate,
-        FrameTemplates = _frameTemplates.ToList(),
+        FrameTemplate = _invalidTemplates ? _activeProfile!.FrameTemplate : _frameTemplate,
+        FrameTemplates = _invalidTemplates ? _activeProfile!.FrameTemplates : _frameTemplates.ToList(),
         ChartBindings = _activeProfile?.ChartBindings ?? []
     };
 
@@ -4630,16 +3697,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             WriteWithoutResponse = BleWriteWithoutResponse
         },
         _ => throw new NotSupportedException()
-    };
-
-    private IFrameCodec CreateCodec(FrameTemplate template) => template.Mode switch
-    {
-        FramingMode.Line => new LineFrameCodec(ByteText.ParseHex(template.DelimiterHex)),
-        FramingMode.Delimiter => new DelimiterFrameCodec(ByteText.ParseHex(template.DelimiterHex)),
-        FramingMode.FixedLength => new FixedLengthFrameCodec(Math.Max(1, template.FixedLength)),
-        FramingMode.LengthField => new LengthFieldFrameCodec(template.LengthOffset, template.LengthSize, template.LittleEndian, template.LengthAdjustment),
-        FramingMode.IdleGap => new IdleGapFrameCodec(TimeSpan.FromMilliseconds(Math.Max(1, template.IdleGapMs))),
-        _ => new RawFrameCodec()
     };
 
     private Encoding GetSelectedEncoding() => SelectedEncodingName.ToUpperInvariant() switch
@@ -4784,13 +3841,13 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private TerminalRecordItem FormatPacket(TransportPacket packet)
     {
         bool isMessage = packet.Message is not null;
-        string content = packet.Message ?? DecodeIncrementally(packet.Data);
+        string content = packet.Message ?? DecodeIncrementally(packet);
         return new TerminalRecordItem(
             packet.Timestamp,
             packet.Direction,
             packet.Endpoint,
             packet.Data.Length,
-            packet.Data.ToArray(),
+            packet.Data,
             content,
             isMessage,
             packet.SentAsHex);
@@ -4815,6 +3872,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         {
             await _appSettingsStore.SaveAsync(new AppSettings
             {
+                Layout = Layout,
                 ProfileDirectory = _profileStore.DirectoryPath,
                 SelectedProfileId = SelectedProfile?.Id,
                 ImportedProfileSourcePaths = [],
@@ -4847,22 +3905,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private string DecodeIncrementally(ReadOnlySpan<byte> data)
-    {
-        lock (_decoderSync)
-        {
-            if (_receiveDecoder is null || !string.Equals(_decoderEncodingName, SelectedEncodingName, StringComparison.OrdinalIgnoreCase))
-            {
-                Encoding encoding = GetSelectedEncoding();
-                _receiveDecoder = encoding.GetDecoder();
-                _decoderEncodingName = SelectedEncodingName;
-            }
-
-            char[] characters = new char[Math.Max(1, GetSelectedEncoding().GetMaxCharCount(data.Length))];
-            _receiveDecoder.Convert(data, characters, false, out _, out int charsUsed, out _);
-            return new string(characters, 0, charsUsed);
-        }
-    }
 
     private byte[] GetLineEnding(string value) => value.ToUpperInvariant() switch
     {
@@ -4871,76 +3913,6 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         "CRLF" => [0x0D, 0x0A],
         _ => []
     };
-
-    private string SerializeTemplate(FrameTemplate template) => JsonSerializer.Serialize(template, new JsonSerializerOptions
-    {
-        WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() }
-    });
-
-    private List<FrameTemplate> DeserializeFrameTemplates(string json)
-    {
-        using JsonDocument document = JsonDocument.Parse(json);
-        return document.RootElement.ValueKind switch
-        {
-            JsonValueKind.Array => JsonSerializer.Deserialize<List<FrameTemplate>>(document.RootElement.GetRawText(), _jsonOptions) ?? [],
-            JsonValueKind.Object =>
-            [JsonSerializer.Deserialize<FrameTemplate>(document.RootElement.GetRawText(), _jsonOptions)
-                ?? throw new JsonException("模板为空。 ")],
-            _ => throw new JsonException("模板必须是 JSON 对象或数组。 ")
-        };
-    }
-
-    private static void ValidateFrameTemplates(IEnumerable<FrameTemplate> templates)
-    {
-        List<FrameTemplate> items = templates.ToList();
-        if (items.Count == 0)
-        {
-            throw new InvalidDataException("至少需要一套帧模板。 ");
-        }
-
-        foreach (FrameTemplate template in items)
-        {
-            if (string.IsNullOrWhiteSpace(template.MatchHex))
-            {
-                continue;
-            }
-
-            if (template.MatchOffset < 0)
-            {
-                throw new InvalidDataException($"模板“{template.Name}”的 MatchOffset 必须大于等于 0。 ");
-            }
-
-            string[] tokens = template.MatchHex
-                .Split([' ', '\t', '\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
-            if (tokens.Length == 0 || tokens.Any(token => token is not ("?" or "??")
-                && !byte.TryParse(token, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _)))
-            {
-                throw new FormatException($"模板“{template.Name}”的 MatchHex 不是有效十六进制。 ");
-            }
-        }
-    }
-
-    private string SerializeFrameTemplates(IReadOnlyList<FrameTemplate> templates) => templates.Count == 1
-        ? SerializeTemplate(templates[0])
-        : JsonSerializer.Serialize(templates, new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            Converters = { new JsonStringEnumConverter() }
-        });
-
-    private static ushort[] ParseRegisterValues(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
-        return text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(item => item.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
-                ? ushort.Parse(item.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture)
-                : ushort.Parse(item, CultureInfo.InvariantCulture))
-            .ToArray();
-    }
 
     private static string FormatRate(double bytesPerSecond) => bytesPerSecond switch
     {
