@@ -765,13 +765,11 @@
                                 </StackPanel>
                                 <StackPanel Width="88" Margin="2,0,4,0" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="波特率" />
-                                    <ComboBox Height="{StaticResource ToolHeight}"
-                                              x:Name="BaudRateComboBox"
-                                              Style="{StaticResource ConnectionComboBoxStyle}"
-                                              IsEditable="True"
-                                              IsTextSearchEnabled="False"
-                                              ItemsSource="{Binding BaudRates}"
-                                              Text="{Binding BaudRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <views:BaudRatePicker x:Name="BaudRateComboBox"
+                                                          Height="{StaticResource ToolHeight}"
+                                                          Style="{StaticResource ConnectionComboBoxStyle}"
+                                                          ItemsSource="{Binding BaudRates}"
+                                                          Text="{Binding BaudRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                                 <StackPanel Margin="0,0,2,0" VerticalAlignment="Top">
                                     <TextBlock Style="{StaticResource ConnectionFieldLabelStyle}" Text="帧格式" />
